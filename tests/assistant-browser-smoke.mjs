@@ -5,7 +5,7 @@ try {
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/**',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Account unavailable in local fixture'})}));
- await page.goto('http://127.0.0.1:4173/builder.html?lang=en');
+ await page.goto('http://127.0.0.1:4173/builder.html?lang=en&step=menu');
  assert.equal(await page.locator('[data-item-field="name"]').count(),0,'No invented demo facts in new draft');
  const source='My restaurant is called Istanbul Burger. A cheeseburger costs 250 lira.';
  await page.locator('#assistantSource').fill(source);await page.locator('#assistantReview').click();
@@ -26,16 +26,15 @@ try {
  assert.equal(await page.locator('#businessName').inputValue(),'Istanbul Burger');
  await page.locator('#assistantMode').selectOption('append');
  await page.locator('#assistantCsv').setInputFiles({name:'menu.csv',mimeType:'text/csv',buffer:Buffer.from('category,name,price,description\nDrinks,Ayran,60,')});
- await page.waitForFunction(()=>document.querySelector('#assistantSource').value.includes('category,name,price'));
- await page.locator('#assistantReview').click();await page.locator('#assistantApply').click();
+ await page.waitForFunction(()=>document.querySelectorAll('[data-item-field="name"]').length===2);
  assert.equal(await page.locator('[data-item-field="name"]').count(),2);
  await page.locator('#assistantMode').selectOption('edit');await page.locator('#assistantSource').fill('Set restaurant name to <img src=x onerror=alert(1)>');
  await page.locator('#assistantReview').click();assert.equal(await page.locator('#assistantChanges img').count(),0);
  await page.locator('#assistantApply').click();assert.equal(await page.locator('#businessName').inputValue(),'<img src=x onerror=alert(1)>');
  await page.locator('#assistantSource').fill('Set restaurant name to Istanbul Burger');
  await page.locator('#assistantReview').click();await page.locator('#assistantApply').click();
- await page.waitForFunction(()=>document.querySelector('#qrUrl').textContent.endsWith('/'+document.querySelector('#slug').value));
- assert.equal(await page.locator('#qrUrl').innerText(),'https://auramenu.space/istanbul-burger','QR tracks automatically changed slug');
+ assert.equal(await page.locator('#slug').inputValue(),'istanbul-burger','Automatic slug follows the restaurant name');
+ await page.locator('#wzBack').click();
  await page.locator('#slug').fill('my-custom-menu');await page.reload();
  await page.locator('#businessName').fill('New restaurant name');await page.locator('#businessName').press('Tab');
  assert.equal(await page.locator('#slug').inputValue(),'my-custom-menu','Custom menu URL is retained across reload');

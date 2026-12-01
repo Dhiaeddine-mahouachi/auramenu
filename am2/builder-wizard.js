@@ -54,7 +54,7 @@
   const finalOnly = [$("formMessage"), $("planConsent"), form.querySelector(".submit-row")].filter(Boolean);
   const head = form.querySelector(".form-head");
   head?.querySelector(".builder-price")?.setAttribute("hidden", "");
-  const sections = [...form.querySelectorAll("section.form-section")];
+  const sections = [...form.querySelectorAll(":scope > section.form-section")];
 
   /* Header (progress) and footer (Back / Next) */
   const bar = document.createElement("div"); bar.className = "am-wz-bar";
