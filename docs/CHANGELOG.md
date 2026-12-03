@@ -1,5 +1,11 @@
 # AuraMenu changelog
 
+## 2026-12-03
+- New guest game in every AuraMenu 2.0 menu: **Chef Buddy: The Infinite Chase** (`menu-v2/games/chef-buddy.html`). "Play while you wait" now opens a game picker: Chef Buddy (new) and Lezzet Yılanı (Snake). Chef Buddy opens full screen and returns to the menu with its × / "Back to menu" (`postMessage` `{type:"auramenu-game", event:"close"}`).
+- The game is a single self-contained file: endless runner through kitchen, dining room and the AuraMenu world; first-run tutorial, Jump/Slide buttons, 3 hearts, pause + auto-pause, sound off by default, break suggestion after 8 min, TR/EN/AR/FR, self-hosted Baloo 2 fonts, cached offline by `menu-sw.js`, no data leaves the phone (best score and settings in localStorage only).
+- Restaurants that turned the game off (`gameEnabled: false`) still show no game button.
+- Browser acceptance test opens, plays and closes Chef Buddy in all four languages.
+
 ## 2026-11-28
 - Builder is a 5-step wizard (Plan → Restaurant → Menu → Look → Register), one screen per step with checks before moving on. Removed: description, city, payment note, email-code verification, the QR designer (QR is in Studio). Registration needs a signed-in AuraDigital account; the account owns the menu at once.
 - Status page shows a live tracker (registered → payment confirmed → live) and refreshes itself every 15 s until the menu is live.

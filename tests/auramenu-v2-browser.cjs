@@ -38,8 +38,25 @@ const ids = "sofra simit kahve pazar smash bahce medina lokanta tatli tasfirin b
     }
     await page.goto(`${base}/menu-v2.html?design=sofra&gallery=1`, { waitUntil: "domcontentloaded" });
     await page.locator('[data-act="game"]').click();
+    await page.locator('[data-g="snake"]').click();
     await page.locator(".am-game canvas").waitFor();
     console.log("PASS snake game lazy-loads");
+    for (const lang of ["tr", "en", "ar", "fr"]) {
+      await page.goto(`${base}/menu-v2.html?design=noir&gallery=1&lang=${lang}`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-act="game"]').click();
+      await page.locator('[data-g="chef"]').click();
+      const frame = page.frameLocator(".am-chef-frame");
+      await frame.locator("canvas").waitFor();
+      const game = page.frames().find((f) => f.url().includes("games/chef-buddy.html"));
+      await game.waitForFunction(() => window.__cb && window.__cb.state === "title");
+      const box = await page.locator(".am-chef-frame").boundingBox();
+      const vp = page.viewportSize(); assert.ok(box.width >= vp.width - 1 && box.height >= vp.height - 1, "Chef Buddy is full screen");
+      await game.evaluate(() => window.__cb.start());
+      await game.waitForFunction(() => window.__cb.G.dist > 50);
+      await game.evaluate(() => window.parent.postMessage({ type: "auramenu-game", event: "close" }, "*"));
+      await page.locator(".am-sheet--chef").waitFor({ state: "detached" });
+    }
+    console.log("PASS Chef Buddy game opens full screen, plays and closes (TR/EN/AR/FR)");
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto(`${base}/gallery.html?lang=en`, { waitUntil: "domcontentloaded" });
     assert.equal(await page.locator("#grid .am-design").count(), 30);
