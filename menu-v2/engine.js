@@ -214,7 +214,7 @@
         }
       } catch {}
     }
-    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" loading="lazy" decoding="async"></div>`;
+    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" loading="lazy" decoding="async" fetchpriority="low"></div>`;
     const initials = tx(it.name).split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("");
     return `<div class="${cls} am-photo--none" aria-hidden="true"><span class="am-ph-icon">${esc(cat.icon)}</span><span class="am-ph-init">${esc(initials)}</span></div>`;
   }
@@ -260,7 +260,7 @@
     const head = `${logo}<p class="am-kicker">${statusPill()}</p><h1 class="am-title">${name}</h1>${tag ? `<p class="am-tagline">${tag}</p>` : ""}`;
     if (v === "orbit") {
       const pics = []; m.categories.forEach((c) => c.items.forEach((it) => it.img && pics.length < 8 && pics.push(it.img)));
-      return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt=""></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
+      return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt="" decoding="async" fetchpriority="low"></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
     }
     if (v === "board" || v === "minimal" || v === "magazine" || v === "frame") {
       const date = new Intl.DateTimeFormat(state.lang === "ar" ? "ar" : state.lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -271,7 +271,7 @@
 
   function videoBlock() {
     const v = state.menu.video; if (!v || !v.src) return "";
-    return `<section class="am-video" aria-label="${esc(t("videoKicker"))}"><div class="am-video-frame"><video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ""} muted loop playsinline preload="metadata" data-autoplay></video><button class="am-video-btn" data-vplay aria-label="${esc(t("play"))}">❚❚</button><button class="am-video-btn am-video-snd" data-vsound aria-label="${esc(t("videoSound"))}">🔇</button></div><div class="am-video-copy"><span class="am-video-kicker">● ${esc(t("videoKicker"))}</span><h2>${esc(tx(v.title) || t("videoTitle"))}</h2><p>${esc(tx(state.menu.tagline))}</p></div></section>`;
+    return `<section class="am-video" aria-label="${esc(t("videoKicker"))}"><div class="am-video-frame"><video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ""} muted loop playsinline preload="${v.poster ? "none" : "metadata"}" data-autoplay></video><button class="am-video-btn" data-vplay aria-label="${esc(t("play"))}">❚❚</button><button class="am-video-btn am-video-snd" data-vsound aria-label="${esc(t("videoSound"))}">🔇</button></div><div class="am-video-copy"><span class="am-video-kicker">● ${esc(t("videoKicker"))}</span><h2>${esc(tx(v.title) || t("videoTitle"))}</h2><p>${esc(tx(state.menu.tagline))}</p></div></section>`;
   }
   function marquee() {
     if (!design.fx.includes("marquee")) return "";

@@ -22,9 +22,13 @@ Create a staged restaurant, add at least two categories and products, configure 
 2. Register, request a duplicate registration, verify email, resend verification, and confirm expiration and single-use behavior. Sign in, reset and change the password using a dedicated account, log out, test revoked and expired sessions, and delete only a disposable account after collecting evidence.
 3. Complete Google sign-in through AuraDigital and check that Studio and AuraHub resolve the same owned restaurant. Check approved callback and PKCE behavior, host-only secure cookies and logout consistency. Verify that neither owner sees the other's restaurant, images, versions, billing or team. Check owner, manager and editor actions through the supported UI.
 4. Run restaurant setup, logo/cover upload, category and item CRUD, ordering, availability, preview, draft recovery, publish, unpublish and restore. Switch between templates and confirm that content survives. Verify quotas, image replacement/deletion and legacy objects on a staged gallery with large photos.
-5. Verify manual plan activation with a synthetic record. Verify real-provider webhook, replay handling, failure, cancellation and renewal in its sandbox once selected. Use the approved price catalogue and inspect records without charging a real account.
+5. Verify bank-transfer activation and renewal with synthetic records. Confirm the approved price, currency, billing period and access change after admin confirmation. Confirm that duplicate initial confirmation and stale renewal attempts do not extend the period. Keep payment-provider and signed webhook acceptance as post-launch work.
 6. With an approved staging alert destination configured, run a controlled failed-publication event for the synthetic fixture. Check the outbox lease, retry, delivery receipt and correlation evidence. Escalate failed delivery, increasing queue delay, widespread publish failure, auth errors, storage failures or billing inconsistencies through the designated operator.
 
 ## Evidence to attach
 
 Record build and test logs, the phone matrix, screenshots with sensitive data redacted, the deployed Worker versions, migration and restore results, alert receipt, and the decision on each original backlog ID. Compare lab performance with field metrics only when enough real-user traffic is available. Keep outstanding checks open.
+
+## Production edge candidate
+
+Build the candidate with `wrangler deploy --config edge/wrangler.production.jsonc --dry-run` from the repository root. It binds to the production backend and has an empty routes list. During the approved cutover, deploy the backend first, capture the previous route associations and attach only the reviewed production routes after verifying the edge. See the release report for route rollback and D1 recovery.

@@ -1,0 +1,22 @@
+{
+  "name": "auramenu",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Public routes are attached separately during the coordinated cutover.
+  "routes": [],
+  "assets": {
+    "directory": "../.wrangler/staging-assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "build": { "command": "node edge/stage-assets.mjs" },
+  "services": [{ "binding": "AURADIGITAL", "service": "auradigital" }],
+  "vars": {
+    "STAGING": "false",
+    "PRETTY_MENU_ROUTES": "true",
+    "CANONICAL_ORIGIN": "https://auramenu.space",
+    "ACCOUNTS_ORIGIN": "https://auradigitalworks.com"
+  }
+}

@@ -5,7 +5,7 @@ Status: `todo` · `doing` · `done` · `blocked`. Findings reference `HEALTH_AUD
 
 Commercial branch checkpoint, 2026-12-03: **16/25 complete (64%)** for development acceptance. The directive cited 24 tasks, while this table contains 25. Starting documentation showed eight complete. Server-side design entitlement (P-2) was already implemented and independently verified, bringing the reconciled baseline to 9/25 (36%). Publication history on the separate Sprint A branch was incomplete under the current acceptance criteria. The earlier 10/24 report could not be substantiated on the commercial branch. See [the engineering report](COMMERCIAL_STABILIZATION_20261201.md) for evidence and remaining release gates.
 
-Next development milestone started at **16/25 (64%)**. Five accepted additions bring the verified count to **21/25 (84%)**. Production route changes, physical QR scans and the payment provider remain release gates.
+Next development milestone started at **16/25 (64%)**. Five accepted additions bring the verified count to **21/25 (84%)**. Production route changes and physical QR scans remain release gates. The owner selected bank transfer and manual activation for launch, so P-4 is deferred. The original 25-item backlog count is unchanged.
 
 ## Blockers (need a decision, credentials or access)
 
@@ -14,7 +14,7 @@ Next development milestone started at **16/25 (64%)**. Five accepted additions b
 | BLK-1 | Resolved 2026-11-27: AuraDigital account only. Old AuraPops-only users are not migrated (Dhia will reset the data). Previously open: AuraMenu moves to AuraDigital `/api/customer` identity. What happens to users who only have AuraPops accounts (migrate by verified email? ask them to sign in with Google/AuraDigital?). AuraPops is a separate product — do not change it without approval. | Dhia | A-1…A-4 |
 | BLK-2 | (2026-11-28: the same unknown worker also intercepts `POST /api/auramenu/requests` on auramenu.space and demands an AuraPops email code; the builder now uses `/api/auramenu/register`. Retire that worker route.) Read-only route inventory identified the `aurapops` Worker on apex and www for login, brand and AuraMenu API paths. The dedicated staging edge Worker passed hosted clean and legacy routes, QR/NFC query preservation and /login redirection. Production Worker route changes still need approval. | Dhia | S-1, S-2 |
 | BLK-3 | ~~Confirm pricing~~ Resolved 2026-11-27: Annual 2,500 TL/year. Annual includes standard designs only (premium stays a separate grant). | Dhia | P-2 |
-| BLK-4 | Payment provider: none integrated; activation is manual by admin. Choose provider + authorize before any payment work. | Dhia | P-4 |
+| BLK-4 | Launch payment policy approved 2026-12-03: bank transfer and manual activation by admin. Online checkout and automatic renewals are deferred until a provider is selected. | Dhia | P-4 (post-launch) |
 | BLK-5 | The local isolated database recovery drill passed. Production database export and recovery operations require an authorized operator. | Dhia | R-1, R-2 |
 
 ## Backlog
@@ -42,7 +42,7 @@ Next development milestone started at **16/25 (64%)**. Five accepted additions b
 | AU-1 | P2 | Auri AuraMenu tools with confirmation + audit log | A-3 | Auri cannot touch another workspace | done — authenticated Studio actions, explicit confirmation, scoped roles and atomic audit |
 | P-1 | P0 | Centralized Standard/Premium/Annual and NFC pricing for website, builder, Studio, AuraHub and Worker | — | One config; site text generated from it | done — Worker and generated site catalogue with consistency tests |
 | P-2 | P1 | Server-side premium entitlement from billing plan (replace env list) | BLK-3 | Standard plan cannot publish pre-* | done — server billing entitlements and approved grants verified |
-| P-4 | P2 | Payment provider + webhooks | BLK-4 | Signed webhook verified in test | blocked |
+| P-4 | P2 | Payment provider + webhooks | BLK-4 | Signed webhook verified in test | deferred — outside the bank-transfer launch scope |
 | L-1 | P2 | French dish-text editor in builder/Studio | — | `fr` saved and shown | done — builder draft recovery, Studio save and French guest rendering tested |
 | R-1 | P1 | Documented + tested D1 backup/restore into an isolated DB | BLK-5 | Restore test report | done — scoped synthetic D1 export and separate restore, with application verification |
 | R-2 | P2 | Health checks + failed-publish alerts | — | Alert fires in test | done — readiness and operational status with tested queued alert delivery |

@@ -14,7 +14,7 @@
 - Use Studio to change items, prices, photos or opening hours. Keep the same published URL when replacing content so existing QR codes continue to work.
 - In **Published versions**, preview an earlier version and review the confirmation before publishing it as the live menu. Check the public URL after confirming.
 - For NFC, use the stable public HTTPS menu URL or the correct table-specific link. Test the actual tag with an NFC-capable phone before mounting or locking it. Keep a printed QR next to the tag.
-- To review your plan, open **Plan & payment**. Check the menu, currency, period and entitlement. Contact support if activation is pending. The current documented workflow uses manual verification and activation.
+- To review your plan, open **Plan & payment**. Check the menu, currency, period and entitlement. Contact support if activation is pending. Pay by the approved bank-transfer instructions for your order. AuraMenu activates or renews your plan after the administrator verifies payment. The same manual workflow applies at launch to new orders and renewals.
 - If Studio is empty, check which AuraDigital account owns the restaurant or whether the owner invited you. Owners manage billing and team access. Editors have narrower permissions than managers.
 
 ## Troubleshoot and get help
