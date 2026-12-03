@@ -615,7 +615,7 @@ function renderProducts(){
     card.className = "card fade-in" + (i === activeIndex ? " active" : "");
     card.style.animationDelay = `${i*55}ms`;
     card.innerHTML = `
-      <div class="card-img"><img src="${item[3]}" alt="${item[0]}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=fallbackImage;"></div>
+      <div class="card-img"><img src="${item[3]}" alt="${item[0]}" loading="lazy" decoding="async" data-image-fallback></div>
       <div class="card-body">
         <h3>${item[0]}</h3>
         <p>${item[2]}</p>
@@ -655,6 +655,12 @@ if (!isEmbeddedPreview) {
 </script>
 
 <link rel="stylesheet" href="/support-report.css?v=2">
-<script src="/support-report.js?v=2" defer></script>
+<script src="/support-report.js?v=2" defer>document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-image-fallback")) return;
+  image.removeAttribute("data-image-fallback");
+  image.src = fallbackImage;
+}, true);
+</script>
 </body>
 </html>

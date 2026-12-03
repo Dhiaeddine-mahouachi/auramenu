@@ -13,6 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, serviceWorkers: "block" });
   const errors = [], events = [], orderQuotes = [], nfcOrders = [], statsQueries = [];
+  let auriConfirmed = false;
   page.on("pageerror", error => errors.push(error.message));
   const dashboard = `/api/auramenu/dashboard/${id}`, accountMenu = `/api/auramenu/account/menus/${id}`;
   await page.route("**/*", async route => {
@@ -34,6 +35,17 @@ try {
       return route.fulfill({ json: { menu } });
     }
     if ([dashboard, dashboard + "/claim"].includes(url.pathname)) return route.fulfill({ json: { menu } });
+    if (url.pathname === accountMenu + "/auri/preview") {
+      assert.equal(req.postDataJSON().value, "125");
+      return route.fulfill({ json: { token: "fixture", change: { product: "Soup", previous: "90", next: "125" } } });
+    }
+    if (url.pathname === accountMenu + "/auri/confirm") {
+      assert.deepEqual(req.postDataJSON(), { token: "fixture", confirm: true });
+      auriConfirmed = true;
+      menu.categories[0].items[0].price = "125";
+      menu.revision += 1;
+      return route.fulfill({ json: { revision: menu.revision } });
+    }
     if (url.pathname === accountMenu + "/nfc") {
       if (req.method() === "POST") {
         const order = { ...req.postDataJSON(), fulfillment: "requested", total: 3000 };
@@ -123,6 +135,14 @@ try {
   await page.locator("#save").click();
   await page.waitForFunction(() => !document.querySelector("#save").classList.contains("is-dirty"));
   assert.equal(menu.categories[0].items[0].translations.name.fr, "Soupe de légumes");
+  const tools = page.locator("#studioAuri");
+  await tools.locator("[name=price]").fill("125");
+  await tools.getByRole("button", { name: "Preview change" }).click();
+  await tools.getByRole("button", { name: "Confirm change" }).waitFor();
+  assert.equal(auriConfirmed, false);
+  await tools.getByRole("button", { name: "Confirm change" }).click();
+  await page.waitForFunction(() => document.querySelector('[data-ik="price"]')?.value === "125");
+  assert.equal(auriConfirmed, true);
   await page.goto(`${origin}/menu.html?slug=test-bistro`);
   await page.frameLocator("iframe").locator('[data-lang=fr]').click();
   await page.frameLocator("iframe").getByText("Soupe de légumes", { exact: true }).first().waitFor();

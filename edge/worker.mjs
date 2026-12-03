@@ -1,3 +1,5 @@
+import { protectAuraMenu } from './security-headers.mjs';
+
 const slugPattern = /^[a-z0-9-]{1,80}$/;
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -52,15 +54,7 @@ function failure(request, status, title) {
   return response(request, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body><main><h1>${title}</h1><a href="/">AuraMenu</a></main></body></html>`, status, true);
 }
 
-function staticResponse(asset, env) {
-  if (env.STAGING !== 'true' || !asset.headers.get('Content-Type')?.includes('text/html')) return asset;
-  const headers = new Headers(asset.headers);
-  headers.set('X-Robots-Tag', 'noindex');
-  return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
-}
-
-export default {
-  async fetch(request, env) {
+async function route(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/edge-runtime.js') {
       return new Response(`window.AURAMENU_ACCOUNTS_ORIGIN = ${JSON.stringify(env.ACCOUNTS_ORIGIN)};\n`, {
@@ -79,7 +73,7 @@ export default {
       }
     }
     if (env.PRETTY_MENU_ROUTES === 'false') {
-      return staticResponse(await env.ASSETS.fetch(request), env);
+      return env.ASSETS.fetch(request);
     }
 
     const legacy = ['/menu.html', '/404.html'].includes(url.pathname);
@@ -90,7 +84,7 @@ export default {
 
     if (!documentRequest || !legacy) {
       const asset = await env.ASSETS.fetch(request);
-      if (asset.status !== 404 || !documentRequest || !pathSlug || pathSlug === 'login' || pathSlug === 'account') return staticResponse(asset, env);
+      if (asset.status !== 404 || !documentRequest || !pathSlug || pathSlug === 'login' || pathSlug === 'account') return asset;
     }
     if (!slug || !slugPattern.test(slug)) return failure(request, 404, 'Menu not found');
 
@@ -109,12 +103,20 @@ export default {
       if (!shell.ok) return failure(request, 503, 'Menu temporarily unavailable');
       const canonical = new URL(`/${slug}`, env.CANONICAL_ORIGIN).href;
       const language = ['tr', 'en', 'ar', 'fr'].includes(menu.menuLanguage) ? menu.menuLanguage : 'tr';
-      const html = (await shell.text())
+      const source = await shell.text();
+      const html = source
         .replace(/<html[^>]*>/i, `<html lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}">`)
         .replace('<title>AuraMenu</title>', () => menuMetadata(menu, canonical));
-      return response(request, html, 200, env.STAGING === 'true');
+      return { generated: response(request, html, 200, env.STAGING === 'true'), source };
     } catch {
       return failure(request, 503, 'Menu temporarily unavailable');
     }
+}
+
+export default {
+  async fetch(request, env) {
+    const result = await route(request, env);
+    return result instanceof Response ? protectAuraMenu(result, request, env) :
+      protectAuraMenu(result.generated, request, env, result.source);
   },
 };

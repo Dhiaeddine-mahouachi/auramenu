@@ -174,3 +174,5 @@
 .am-dish-translations{grid-column:1/-1;font-size:.9rem}
 .am-dish-translations summary{cursor:pointer}
 .am-dish-translations .am-field{margin-block:8px}
+
+#studioAuri [hidden]{display:none!important}

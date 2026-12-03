@@ -344,7 +344,7 @@ img{display:block;width:100%}
 </div>
 
 <div class="sheet" id="sheet">
-  <button class="close" onclick="closeSheet()">×</button>
+  <button class="close" data-close-sheet>×</button>
   <div class="sheet-img"><img id="sheetImg" src="" alt=""></div>
   <div class="sheet-content">
     <h2 id="sheetName"></h2>
@@ -537,6 +537,7 @@ function openSheet(p){
   document.getElementById("sheet").classList.add("show");
 }
 
+document.querySelector("[data-close-sheet]").addEventListener("click", closeSheet);
 function closeSheet(){
   document.getElementById("sheet").classList.remove("show");
 }

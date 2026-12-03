@@ -145,7 +145,7 @@
   /* ── Preview (same render contract as builder.js) ──────────────────── */
   function engineMenu() {
     const selected = historicalMenu || menu;
-    return { ...selected, theme: selected.accent ? { accent: selected.accent } : selected.theme, menuLanguage: S.lang, categories: selected.categories.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, tags: [...(i.featured ? ["chef"] : [])] })) })) };
+    return { ...selected, theme: selected.accent ? { accent: selected.accent } : selected.theme, menuLanguage: S.lang, categories: selected.categories.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, imageUrl: i.imageData || i.imageUrl, tags: [...(i.featured ? ["chef"] : [])] })) })) };
   }
   function loadFrame() {
     frameReady = false;
@@ -163,6 +163,12 @@
   /* ── Tabs ──────────────────────────────────────────────────────────── */
   const field = (label, key, val, type = "text", extra = "") => `<label class="am-field"><span>${label}</span><input type="${type}" data-k="${key}" value="${esc(val)}" ${extra}></label>`;
   const analyticsTitle = () => ({ tr: "Analizler", en: "Analytics", ar: "الإحصاءات" })[S.lang] || "Analytics";
+  const photoCopy = {
+    en: { upload: "Choose a photo", remove: "Remove photo", invalidPhoto: "Choose a JPEG, PNG, WebP or AVIF image.", sourceTooLarge: "Choose a photo under 20 MB.", photoTooLarge: "This photo could not be compressed." },
+    tr: { upload: "Fotoğraf seç", remove: "Fotoğrafı kaldır", invalidPhoto: "JPEG, PNG, WebP veya AVIF seçin.", sourceTooLarge: "20 MB altında bir fotoğraf seçin.", photoTooLarge: "Bu fotoğraf sıkıştırılamadı." },
+    ar: { upload: "اختر صورة", remove: "إزالة الصورة", invalidPhoto: "اختر صورة JPEG أو PNG أو WebP أو AVIF.", sourceTooLarge: "اختر صورة بحجم أقل من 20 ميغابايت.", photoTooLarge: "تعذر ضغط هذه الصورة." },
+  };
+  const photoLabels = () => photoCopy[S.lang] || photoCopy.en;
   function itemOptions(item, categoryIndex, itemIndex) {
     const labels = {
       en: ["Variants", "Extras", "Add", "Remove"], tr: ["Seçenekler", "Ekstralar", "Ekle", "Kaldır"],
@@ -198,12 +204,15 @@
         <div class="st-card"><h3>${t("quick")}</h3><div class="st-quick"><button data-go="menu">✏️ ${t("qPrice")}</button><button data-go="menu">🚫 ${t("qSold")}</button><button data-go="design">🎨 ${t("qDesign")}</button><button data-go="qr">🔳 ${t("qQr")}</button></div></div>`;
     },
     menu() {
-      return menu.categories.map((c, ci) => `<section class="st-card st-cat"><div class="st-cat-head"><input class="st-emoji" data-c="${ci}" data-ck="emoji" value="${esc(c.emoji || "🍽️")}" aria-label="${t("icon")}" maxlength="4"><input class="st-cat-name" data-c="${ci}" data-ck="name" value="${esc(c.name)}" aria-label="${t("cat")}"><button class="st-ico" data-cmove="${ci}:-1" aria-label="${t("up")}">↑</button><button class="st-ico" data-cmove="${ci}:1" aria-label="${t("down")}">↓</button><button class="st-ico st-del" data-cdel="${ci}" aria-label="${t("remove")}">✕</button></div>
+      const tools = !DEMO && Number.isSafeInteger(menu.revision) && canEdit ? '<section id="studioAuri" class="st-card"></section>' : '';
+      return tools + menu.categories.map((c, ci) => `<section class="st-card st-cat"><div class="st-cat-head"><input class="st-emoji" data-c="${ci}" data-ck="emoji" value="${esc(c.emoji || "🍽️")}" aria-label="${t("icon")}" maxlength="4"><input class="st-cat-name" data-c="${ci}" data-ck="name" value="${esc(c.name)}" aria-label="${t("cat")}"><button class="st-ico" data-cmove="${ci}:-1" aria-label="${t("up")}">↑</button><button class="st-ico" data-cmove="${ci}:1" aria-label="${t("down")}">↓</button><button class="st-ico st-del" data-cdel="${ci}" aria-label="${t("remove")}">✕</button></div>
         ${c.items.map((it, ii) => `<details class="st-item"${ii === 0 && ci === 0 ? " open" : ""}><summary>${it.imageUrl ? `<img src="${esc(it.imageUrl)}" alt="" loading="lazy">` : `<span class="st-noimg">${esc(c.emoji || "🍽️")}</span>`}<b>${esc(it.name || "—")}</b><span class="st-av st-av--${it.available === false ? "out" : it.available === "limited" ? "low" : "on"}"></span><em>${esc(it.price)} ${esc(menu.currency || "TRY")}</em></summary>
           <div class="st-item-grid">${["name", "price"].map((k) => `<label class="am-field"><span>${t(k)}</span><input data-c="${ci}" data-i="${ii}" data-ik="${k}" value="${esc(it[k])}" ${k === "price" ? 'inputmode="decimal"' : ""}></label>`).join("")}
           <label class="am-field st-wide"><span>${t("desc")}</span><textarea rows="2" data-c="${ci}" data-i="${ii}" data-ik="description">${esc(it.description)}</textarea></label>
           <label class="am-field st-wide"><span>${t("ingredients")}</span><input data-c="${ci}" data-i="${ii}" data-ik="ingredients" value="${esc(it.ingredients)}"></label>
           <label class="am-field"><span>${t("photo")}</span><input type="url" data-c="${ci}" data-i="${ii}" data-ik="imageUrl" value="${esc(it.imageUrl)}"></label>
+          <div class="st-wide st-row"><label class="am-field">${photoLabels().upload}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-image-upload="${ci}:${ii}" ${canEdit ? "" : "disabled"}></label>
+          <button type="button" class="am-btn am-btn--sm am-btn--ghost" data-image-remove="${ci}:${ii}" ${it.imageUrl || it.imageData || it.imageSmall ? "" : "hidden"}>${photoLabels().remove}</button></div>
           <label class="am-field"><span>${t("video")}</span><input type="url" data-c="${ci}" data-i="${ii}" data-ik="video" value="${esc(it.video)}"></label>
           <fieldset class="st-wide st-seg"><legend>${t("avail")}</legend>${[[true, "aOn"], ["limited", "aLow"], [false, "aOut"]].map(([v, k]) => `<label><input type="radio" name="av-${ci}-${ii}" data-c="${ci}" data-i="${ii}" data-av="${v}" ${String(it.available ?? true) === String(v) ? "checked" : ""}><span>${t(k)}</span></label>`).join("")}<label class="st-feat"><input type="checkbox" data-c="${ci}" data-i="${ii}" data-feat ${it.featured ? "checked" : ""}><span>⭐ ${t("featured")}</span></label></fieldset>
           <fieldset class="st-wide st-al"><legend>${t("allergens")}</legend>${ALLERGENS.map((a) => `<label><input type="checkbox" data-c="${ci}" data-i="${ii}" data-al="${a}" ${(it.allergens || []).includes(a) ? "checked" : ""}><span>${a}</span></label>`).join("")}</fieldset>
@@ -213,7 +222,7 @@
         <button class="st-add" data-iadd="${ci}">${t("addItem")}</button></section>`).join("") + `<button class="am-btn am-btn--ghost" data-cadd style="width:100%">${t("addCat")}</button>`;
     },
     design() {
-      return `<div class="st-card"><h2>${t("dTitle")}</h2><p class="st-muted">${t("dText")}</p><div class="st-designs">${designs.filter((d) => !designTier || d.tier === designTier || d.code === menu.templateId).map((d) => `<button class="st-design${d.code === menu.templateId ? " is-on" : ""}" data-design="${d.code}"><img src="media/gallery-v3/${d.id}.webp" alt="" loading="lazy"><span>${esc(d.name)}${d.tier === "premium" ? " ★" : ""}</span>${d.code === menu.templateId ? `<em>${t("current")}</em>` : ""}</button>`).join("")}</div></div>`;
+      return `<div class="st-card"><h2>${t("dTitle")}</h2><p class="st-muted">${t("dText")}</p><div class="st-designs">${designs.filter((d) => !designTier || d.tier === designTier || d.code === menu.templateId).map((d) => `<button class="st-design${d.code === menu.templateId ? " is-on" : ""}" data-design="${d.code}"><img src="media/gallery-v3/${d.id}.webp?v=fr1" alt="" loading="lazy"><span>${esc(d.name)}${d.tier === "premium" ? " ★" : ""}</span>${d.code === menu.templateId ? `<em>${t("current")}</em>` : ""}</button>`).join("")}</div></div>`;
     },
     info() {
       const h = menu.hours || {}, s = menu.socials || {};
@@ -248,6 +257,20 @@
     const st = DEMO ? "demo" : (menu.status === "approved" && menu.paymentStatus === "paid" && (!menu.billing || menu.billing.active)) ? "live" : menu.status === "pending" ? "pending" : "draft";
     $("statusBadge").textContent = t("status")[st]; $("statusBadge").dataset.s = st;
     $("openMenu").href = DEMO ? `menu-v2.html?design=${menu.templateId}` : new URL(`/${encodeURIComponent(menu.slug || "")}`, publicBase).href;
+    const auri = $("studioAuri");
+    if (auri) {
+      const path = `/account/menus/${encodeURIComponent(menu.id)}/auri/`;
+      window.AuraMenuStudioAuri.mount(auri, {
+        lang: S.lang, menu, canChange: () => !dirty && !$("save").disabled,
+        request: (action, body) => req(path + action, { method: "POST", body: JSON.stringify(body) }),
+        reload: async () => {
+          const result = await req(`/dashboard/${encodeURIComponent(menu.id)}`);
+          menu = fromServer(result.menu);
+          render();
+          push();
+        },
+      });
+    }
     if (tab === "qr") {
       drawQr();
       const nfc = $("studioNfc");
@@ -279,6 +302,41 @@
       window.AuraMenuDishTranslations.change(item, input.dataset.frField, input.value);
       changed();
     }));
+    const productFor = code => {
+      const [category, item] = code.split(":").map(Number);
+      return menu.categories[category]?.items[item];
+    };
+    P.querySelectorAll("[data-image-upload]").forEach(input => input.addEventListener("change", async () => {
+      const file = input.files[0];
+      const identity = menu, product = productFor(input.dataset.imageUpload);
+      const remove = input.closest(".st-row").querySelector("[data-image-remove]");
+      if (!file || !product || !canEdit) return;
+      input.disabled = true;
+      try {
+        const image = await window.AuraMenuPhoto.compress(file, photoLabels());
+        if (menu !== identity || product !== productFor(input.dataset.imageUpload)) return;
+        product.imageData = image;
+        product.imageSmall = "";
+        remove.hidden = false;
+        changed();
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        input.value = "";
+        input.disabled = false;
+      }
+    }));
+    P.querySelectorAll("[data-image-remove]").forEach(button => button.onclick = () => {
+      const product = productFor(button.dataset.imageRemove);
+      if (!product || !canEdit) return;
+      product.imageUrl = "";
+      product.imageSmall = "";
+      delete product.imageData;
+      const url = button.closest("details").querySelector('[data-ik="imageUrl"]');
+      if (url) url.value = "";
+      button.hidden = true;
+      changed();
+    });
     function optionGroup(code) {
       const [category, index, key, optionIndex, field] = code.split(":");
       const item = menu.categories[category].items[index];

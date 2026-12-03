@@ -475,7 +475,7 @@ if (!isEmbeddedPreview) categories.forEach(cat => {
         <div class="stage">
           <div class="featured">
             <div class="photo-frame">
-              <img class="featured-img" src="${getProductImage(firstProduct[0])}" alt="${firstProduct[0]}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=fallbackSvg(this.alt);">
+              <img class="featured-img" src="${getProductImage(firstProduct[0])}" alt="${firstProduct[0]}" loading="lazy" decoding="async" data-image-fallback>
             </div>
             <div class="feature-info">
               <h3 class="featured-name">${firstProduct[0]}</h3>
@@ -548,6 +548,12 @@ document.querySelectorAll(".menu-block").forEach(block => {
 });
 </script>
 <link rel="stylesheet" href="/support-report.css?v=2">
-<script src="/support-report.js?v=2" defer></script>
+<script src="/support-report.js?v=2" defer>document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.hasAttribute("data-image-fallback")) return;
+  image.removeAttribute("data-image-fallback");
+  image.src = fallbackSvg(image.alt);
+}, true);
+</script>
 </body>
 </html>
