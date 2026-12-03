@@ -1,6 +1,7 @@
 # AuraMenu changelog
 
 ## 2026-12-03
+- Chef Buddy: sound is now on by default at half volume (starts with the guest's first tap, as browsers require). A guest who mutes it stays muted.
 - New guest game in every AuraMenu 2.0 menu: **Chef Buddy: The Infinite Chase** (`menu-v2/games/chef-buddy.html`). "Play while you wait" now opens a game picker: Chef Buddy (new) and Lezzet Yılanı (Snake). Chef Buddy opens full screen and returns to the menu with its × / "Back to menu" (`postMessage` `{type:"auramenu-game", event:"close"}`).
 - The game is a single self-contained file: endless runner through kitchen, dining room and the AuraMenu world; first-run tutorial, Jump/Slide buttons, 3 hearts, pause + auto-pause, sound off by default, break suggestion after 8 min, TR/EN/AR/FR, self-hosted Baloo 2 fonts, cached offline by `menu-sw.js`, no data leaves the phone (best score and settings in localStorage only).
 - Restaurants that turned the game off (`gameEnabled: false`) still show no game button.

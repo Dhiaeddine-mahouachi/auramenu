@@ -440,10 +440,12 @@ function drawBackground(c, biome, dist, t) {
 }
 
 // ============================================================================ AUDIO (WebAudio synth)
-let AC = null, master = null, musicOn = store('cb_sound') === '1', musicTimer = null, nextNote = 0, noteIdx = 0;
+const VOLUME = .28;   // half of full game volume (.55)
+// Sound is on by default (starts with the first tap, as browsers require); a guest's own 'off' is remembered.
+let AC = null, master = null, musicOn = store('cb_sound') !== '0', musicTimer = null, nextNote = 0, noteIdx = 0;
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = musicOn ? .55 : 0; master.connect(AC.destination); } catch (e) { AC = null; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = musicOn ? VOLUME : 0; master.connect(AC.destination); } catch (e) { AC = null; }
 }
 function tone(f, d, type = 'sine', vol = .3, f2 = null, when = 0) {
   if (!AC) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
@@ -474,7 +476,7 @@ function musicTick() {
     nextNote += step; noteIdx++;
   }
 }
-function toggleSound() { musicOn = !musicOn; store('cb_sound', musicOn ? '1' : '0'); if (master) master.gain.value = musicOn ? .55 : 0; }
+function toggleSound() { musicOn = !musicOn; store('cb_sound', musicOn ? '1' : '0'); if (master) master.gain.value = musicOn ? VOLUME : 0; }
 
 // ============================================================================ STRINGS (gameplay UI)
 Object.assign(STR, {
