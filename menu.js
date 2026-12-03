@@ -63,6 +63,19 @@
     root.innerHTML = `<section class="menu-locked"><span>🔒</span><h1>${esc(t.notFound)}</h1><p>${esc(message || t.notFoundText)}</p><a href="/index.html?lang=${language}">${esc(t.home)}</a></section>`;
   }
 
+  function analytics(menu, event, lang, item) {
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+    const query = new URLSearchParams(location.search);
+    const isTouch = matchMedia("(pointer: coarse)").matches;
+    const device = isTouch ? (Math.min(screen.width, screen.height) > 550 ? "tablet" : "mobile") : "desktop";
+    const table = query.get("t") || query.get("table");
+    const source = query.get("src") || (table ? "qr" : "direct");
+    fetch(`${config.apiBase}/sites/${encodeURIComponent(menu.slug)}/analytics`, {
+      method: "POST", credentials: "omit", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event, lang, item, source, device, table }),
+    }).catch(() => {});
+  }
+
   async function renderTemplate(menu) {
     // AuraMenu 2.0: the 30 collection IDs (std-01…pre-30) render with the shared menu engine (menu-v2.html).
     const v2 = window.AURAMENU_V2 && window.AURAMENU_V2.isV2(menu.templateId);
@@ -83,9 +96,16 @@
       if (location.origin !== "null" && event.origin !== location.origin) return;
       if (event.source !== frame.contentWindow) return;
       if (event.data?.type === "auramenu:template-ready") sendMenu();
+      if (event.data?.type === "auramenu:interaction") {
+        analytics(menu, event.data.event, event.data.lang, event.data.item);
+      }
     });
     frame.addEventListener("load", sendMenu);
-    frame.src = v2 ? window.AURAMENU_V2.src(menu.templateId, "/") : `/${templateFile}?embedded=1`;
+    const frameUrl = new URL(v2 ? window.AURAMENU_V2.src(menu.templateId, "/") : `/${templateFile}?embedded=1`, location.href);
+    const query = new URLSearchParams(location.search);
+    const table = query.get("t") || query.get("table");
+    if (table && /^[1-9][0-9]{0,3}$/.test(table)) frameUrl.searchParams.set("t", table);
+    frame.src = frameUrl.href;
   }
 
   async function load() {
@@ -114,6 +134,7 @@
       document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
       document.title = `${data.menu.businessName} — AuraMenu`;
       await renderTemplate(data.menu);
+      analytics(data.menu, "view", language);
       // Offline copy for weak café Wi-Fi (network first; see /menu-sw.js).
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("/menu-sw.js").catch(() => {});
     } catch {

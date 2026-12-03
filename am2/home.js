@@ -19,7 +19,7 @@
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { threshold: 0.1 });
     document.querySelectorAll("#feats [data-reveal]").forEach((el) => io.observe(el));
     const plans = window.AURA_MENU_CONFIG?.plans || [];
-    plans.forEach((p) => { const el = document.querySelector(`[data-plan="${p.id}"]`); if (el) el.textContent = `${new Intl.NumberFormat(S.lang === "tr" ? "tr-TR" : "en-US").format(p.amount)} TL`; });
+    plans.forEach((p) => { const el = document.querySelector(`[data-plan="${p.id}"]`); if (el) el.textContent = window.AURA_MENU_CONFIG.formatPrice(p.amount, S.lang); });
   }
   // Real client logos: add entries here, e.g. { name: "Mutlu Kebap", logo: "media/clients/mutlu.webp", url: "https://auramenu.space/mutlu" }
   const CLIENTS = [];

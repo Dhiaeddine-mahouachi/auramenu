@@ -26,7 +26,7 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Install browser test dependencies
         run: |
-          npm install --no-save playwright@1.62.1
+          npm install --no-save playwright@1.62.1 jsqr@1.4.0
           npx playwright install --with-deps chromium
       - name: Test builder and menu designs in real Chromium
         run: |
@@ -34,6 +34,8 @@ jobs:
           sleep 2
           node tests/voice-browser-smoke.mjs
           node tests/assistant-browser-smoke.mjs
+          node tests/studio-publish-browser-smoke.mjs
+          node tests/commercial-browser-smoke.mjs
           BASE_URL=http://127.0.0.1:4173 node tests/auramenu-v2-browser.cjs
       - name: Preserve responsive preview screenshots
         if: always()

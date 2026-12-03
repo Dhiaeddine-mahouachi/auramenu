@@ -116,10 +116,10 @@
   function renderPlans() {
     const plans = window.AURA_MENU_CONFIG?.plans || [];
     const select = $("planId");
-    const fmt = (n) => new Intl.NumberFormat(L() === "ar" ? "ar" : L() === "en" ? "en" : "tr-TR").format(n);
+    const fmt = n => window.AURA_MENU_CONFIG.formatPrice(n, L());
     $("planCards").innerHTML = plans.map((p) => `<button type="button" class="am-wz-plan-card${select.value === p.id ? " is-on" : ""}" data-plan="${esc(p.id)}" aria-pressed="${select.value === p.id}">
-      <b>${esc(p.name)}</b><span class="am-wz-price">${fmt(p.amount)} TL <small>${p.interval === "yearly" ? t("year") : t("month")}</small></span>
-      <ul><li>${p.id === "pro" ? t("pre") : t("std")}</li><li>${t("host")}</li></ul>${select.value === p.id ? `<em>✓ ${t("pick")}</em>` : ""}</button>`).join("");
+      <b>${esc(p.name)}</b><span class="am-wz-price">${fmt(p.amount)} <small>${p.interval === "yearly" ? t("year") : t("month")}</small></span>
+      <ul><li>${p.designTier === "premium" ? t("pre") : t("std")}</li><li>${t("host")}</li></ul>${select.value === p.id ? `<em>✓ ${t("pick")}</em>` : ""}</button>`).join("");
     $("planCards").querySelectorAll("[data-plan]").forEach((b) => (b.onclick = () => { select.value = b.dataset.plan; select.dispatchEvent(new Event("change", { bubbles: true })); renderPlans(); }));
     document.querySelector('[data-wz="planText"]').textContent = t("planText");
     document.querySelector('[data-wz="planTitle"]').textContent = t("planTitle");
@@ -135,7 +135,7 @@
     const langName = $("menuLanguage").selectedOptions[0]?.textContent || "";
     const row = (label, value, step) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd><button type="button" data-go="${step}">${esc(t("edit"))}</button></div>`;
     $("wzSummary").innerHTML = `<dl>${[
-      row(t("plan"), plan ? `${plan.name} · ${new Intl.NumberFormat(L() === "ar" ? "ar" : L() === "en" ? "en" : "tr-TR").format(plan.amount)} TL ${plan.interval === "yearly" ? t("year") : t("month")}` : "", 0),
+      row(t("plan"), plan ? `${plan.name} · ${window.AURA_MENU_CONFIG.formatPrice(plan.amount, L())} ${plan.interval === "yearly" ? t("year") : t("month")}` : "", 0),
       row(t("name"), $("businessName").value.trim(), 1),
       row(t("link"), `auramenu.space/${$("slug").value.trim()}`, 1),
       row(t("items"), `${cats.length} ${t("cats")} · ${items} ${t("prods")}`, 2),

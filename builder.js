@@ -422,6 +422,7 @@
                 <input value="${esc(item.imageUrl || "")}" data-item-field="imageUrl" maxlength="800" placeholder="${esc(i18n[lang].image)}">
                 <button class="icon-button" data-remove-item type="button" title="${esc(i18n[lang].delete)}">×</button>
                 <textarea data-item-field="description" maxlength="300" placeholder="${esc(i18n[lang].productDescription)}">${esc(item.description)}</textarea>
+                ${window.AuraMenuDishTranslations.fields(item, lang, esc)}
                 <div class="item-photo">
                   <div class="photo-thumb ${source ? "has-photo" : ""}">${source ? `<img src="${esc(source)}" alt="">` : "<span>📷</span>"}</div>
                   <div class="photo-copy"><strong>${esc(i18n[lang].photo)}</strong><small data-photo-status>${esc(item.imageData ? i18n[lang].photoReady : i18n[lang].photoHelp)}</small></div>
@@ -539,6 +540,14 @@
             saveDraft();
           }),
         );
+        itemEditor.querySelectorAll("[data-fr-field]").forEach(input =>
+          input.addEventListener("input", () => {
+            window.AuraMenuDishTranslations.change(item, input.dataset.frField, input.value);
+            updatePreview();
+            saveDraft();
+            document.dispatchEvent(new Event("auramenu:draft-changed"));
+          }),
+        );
         itemEditor
           .querySelector("[data-photo-input]")
           .addEventListener("change", async (event) => {
@@ -615,6 +624,7 @@
             price: item.price.trim(),
             imageUrl: imageSource(item),
             featured: Boolean(item.featured),
+            translations: item.translations,
           })),
       })),
     };
@@ -783,6 +793,7 @@
       paymentReference: $("paymentReference").value.trim(),
       serviceMode: "self",
       planId: $("planId").value,
+      expectedAmount: window.AURA_MENU_CONFIG?.plans.find(plan => plan.id === $("planId").value)?.amount,
       notes: $("notes").value.trim(),
       categories: cleanCategories.map((category) => ({
         name: category.name.trim(),
@@ -794,6 +805,7 @@
           imageUrl: item.imageUrl.trim(),
           imageData: item.imageData || "",
           featured: Boolean(item.featured),
+          translations: item.translations,
         })),
       })),
     };
