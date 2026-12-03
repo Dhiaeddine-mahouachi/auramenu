@@ -20,3 +20,11 @@
 | SEC-6 | P2 | Admin actions on menus are not written to an audit log. | Add `auramenu_audit` rows on approve/payment/renew. |
 
 Never: share cookies between auramenu.space and auradigitalworks.com; expose private customer data on public menu routes; trust front-end checks for premium access.
+
+## Commercial staging verification — 2026-12-03
+
+The dedicated AuraMenu edge Worker adds CSP, HSTS, same-origin frame protection, referrer policy, MIME sniffing protection, and camera/geolocation restrictions. Studio previews and the voice control remain available. Inline scripts are hashed from trusted static markup. Legacy image fallbacks and the close button use delegated event listeners, leaving inline event attributes disabled.
+
+The hosted staging homepage passed MDN HTTP Observatory with **A+ (115), 12/12 checks**. The original SecurityHeaders scan returned its verification page. Direct hosted header checks and an isolated Chromium run covered the 30 collection templates, Builder, Studio, sign-in, and eight legacy template pages. [MDN Observatory staging result](https://developer.mozilla.org/en-US/observatory/analyze?host=auramenu-staging.dhiamahouachi2025.workers.dev)
+
+Auri actions require a verified account and current menu role. Linked menus also require workspace access. The API creates an expiring one-time proposal and rechecks both permission and menu revision before writing. The menu update and actor audit commit together. Monitoring alerts contain a service name, fixed event name, status and time. The delivery test exercised duplicate suppression, backoff and successful acknowledgement.

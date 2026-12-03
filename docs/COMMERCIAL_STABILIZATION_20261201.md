@@ -46,3 +46,31 @@ The authoritative table contains 25 items. The directive used 24, which accounts
 - No physical-device QR scan, payment provider sandbox, full production D1 export, real-account identity run, or production deployment was performed.
 
 Release sequence: finish physical QR acceptance, provision and finish R2 media lifecycle, then verify and approve the Cloudflare production cutover. Payment provider selection remains a separate prerequisite. The next milestone matching the previously requested 83.3% target is 21/25 (84%).
+
+
+## Next milestone — 21/25 (84%)
+
+The milestone began at **16/25**. Five additional items met development acceptance in the paired branches. Staging used synthetic accounts, a staged menu, its existing isolated D1 database and the private **auramenu-commercial-staging-images** bucket.
+
+| Item | Verified result |
+|---|---|
+| M-2 | Hosted upload, D1 source preservation, real R2 digest verification and replay-safe migration of a legacy image passed. Hosted WebP thumbnail and AVIF responsive delivery passed. Transactional per-menu quotas and orphan cleanup passed the isolation tests. Quotas are 10 MiB for Standard/Annual and 25 MiB for Premium. Cleanup retains recent originals and objects referenced by current or retained menu versions. |
+| S-3 | Hosted HSTS, CSP, referrer policy, frame protection, permissions policy and MIME sniffing protection passed direct checks. MDN HTTP Observatory graded staging A+ (115, 12/12). Chromium reported zero CSP violations in the 30-design route suite, Builder, Studio, sign-in and all eight legacy pages. |
+| S-5 | Regenerated and checked all 30 gallery thumbnails with the French selector enabled. |
+| AU-1 | Studio's Auri price and availability tools use expiring one-time previews, explicit confirmation, current menu/workspace authorization and an atomic actor audit. Tests rejected replay, stale revisions, revoked staff and foreign workspace access. |
+| R-2 | Readiness and owner operational status, queued failed-publish alerts, deduplication, retry and retention passed automated delivery tests. A production notification destination has not been configured. |
+
+### Staging and production boundary
+
+Hosted staging verified the login redirect, clean menu HTTP status and metadata, and existing legacy QR and NFC query formats. S-1 and S-2 remain open for the live route changes and checks. Leave AuraPops' existing brand and account routes in place until a separately approved cutover plan validates those paths. Staging versions were `7268e0a8` (edge) and `388c3a4e` (backend). The deployed code commits were `6d71df4` and `7d0d88d`, respectively.
+
+The migration ledger accepted `0047_auramenu_media_lifecycle.sql`, `0048_auramenu_alerts.sql` and `0049_auramenu_auri_actions.sql` in isolated local and hosted staging. The media maintenance endpoint requires an owner admin session. Run it in dry-run mode first and review the counts. A live maintenance request must explicitly confirm its operation. Use the current cursor to finish each pass. When enabling media in production, configure a separate private bucket and Images binding and reconcile backup coverage for both D1 and R2.
+
+The hosted fixture demonstrated authorization and logout using synthetic staging sessions. Provider-backed Google sign-in and verification email need an authorized test account, inbox and staging credentials. Physical iOS and Android scanning remains Q-1. P-4 requires a selected payment provider. Manual activation stays available.
+
+### Test and security evidence
+
+- Frontend: 29 Node tests. Browser acceptance passed for all 30 designs, assistant, voice, ordering, NFC, analytics, Auri, French editing, publication/rollback and generated QR decoding. The dedicated edge browser suite covered the header and routing changes.
+- Backend: 420 Node tests. Tested tenant and workspace isolation, billing state, audit history, storage quotas, R2 checksums and cleanup, and alert retries. Both staging Worker builds succeeded.
+- Both repositories were verified as existing public GitHub destinations. The outgoing commits and migrations passed a focused secret and customer-data review. GitHub reported an existing moderate Dependabot alert on AuraDigital's default branch. The development push did not change the default branch.
+- The staging implementation and synthetic fixtures were isolated from production. Production routing, production migrations, payment integration, physical QR scans and live alert delivery remain release gates.
