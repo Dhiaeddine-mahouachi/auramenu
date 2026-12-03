@@ -1,26 +1,22 @@
-# AuraMenu recovery
+# AuraMenu database recovery
 
-Status: **procedure written, not yet tested** (BLK-5: no D1 access from the build environment). Never run restore tests against production.
+A synthetic, isolated D1 recovery was completed on 2026-12-03. The Worker served the same public slug, dish price, version and annual subscription after restore. The account owner link was present and both SQLite integrity and foreign-key checks passed. The lifecycle integration test in AuraDigital's `test/auramenu-owner.test.mjs` also reopens a separate backup and checks image bytes, roles and revision history.
 
-## What must be recoverable
-D1 `auradigital-db` tables: `auramenu_requests`, `auramenu_design_settings`, `auramenu_billing`, `auramenu_edit_access`, `auramenu_images`, `auramenu_images_request`, `auramenu_self_price`, `menu_drafts`, `hub_menu_reviews`. Site and worker code are in Git.
+## Backup and recovery options
 
-## Backup (run by Dhia, from a machine with wrangler logged in)
-```bash
-npx wrangler d1 export auradigital-db --remote --output backups/auradigital-$(date +%F).sql
-```
-Store the file outside the repo (it contains customer contact data). Keep at least the last 4 weekly exports. Cloudflare D1 Time Travel also allows restoring to any point in the last 30 days:
-```bash
-npx wrangler d1 time-travel info auradigital-db
-```
+- Use D1 Time Travel for in-place incident recovery when the exact database and bookmark are known. Cloudflare retains 7 days on Workers Free and 30 days on Workers Paid. Record the current bookmark and the target bookmark before making any change. Rehearse on isolated staging first.
+- For a transferable AuraMenu backup, use a scoped SQL export. Wrangler's full export failed on the shared database's FTS5 virtual tables during the drill. Do not treat a failed or empty export as a backup.
+- Confirm the source environment and database before export. Keep SQL dumps encrypted and outside Git because they can contain customer and staff data.
 
-## Restore test (isolated)
-```bash
-npx wrangler d1 create auradigital-restore-test
-npx wrangler d1 execute auradigital-restore-test --remote --file backups/auradigital-YYYY-MM-DD.sql
-npx wrangler d1 execute auradigital-restore-test --remote --command "SELECT COUNT(*) FROM auramenu_requests"
-```
-Compare counts with production, then delete the test database. Record the result in `TEST_REPORT.md`.
+## Scoped drill
 
-## Production restore (only after an incident, with a fresh export first)
-`npx wrangler d1 time-travel restore auradigital-db --timestamp=<ISO time>` — this replaces the live database; existing QR codes keep working because slugs are restored with it.
+1. Export AuraMenu data with Wrangler's `d1 export --table ... --no-schema` from the designated source. Include requests, design settings, billing, edit access, images, owners, team members, publication history and restore audits, cloud drafts, NFC orders and their parent NFC requests, analytics and retention settings. Include the corresponding identity and verified-email rows if the restore environment lacks them. Review each table before exporting real data.
+2. Initialize a separate database with the same Worker revision and migrations. Load the application and ensure its lazy AuraMenu billing and team schemas exist before importing data.
+3. Restore the exported SQL inside a transaction with deferred foreign keys. The local rehearsal used a fresh Wrangler persistence root and SQLite's transactional import. Use a destination authorized for the data being restored.
+4. Run integrity and foreign-key checks, compare counts and check a representative public URL, ownership, plan, publication history and retained image. Record source version, export scope, destination, and results.
+5. If R2 has been enabled, verify the independently backed-up image objects and reconcile them with the source records before switching traffic.
+
+Production restoration requires incident authorization. The isolated drill used local synthetic records and left the production and hosted staging databases untouched.
+
+- [Cloudflare D1 Time Travel and backups](https://developers.cloudflare.com/d1/reference/time-travel/)
+- [Cloudflare D1 Wrangler commands](https://developers.cloudflare.com/d1/wrangler-commands/)

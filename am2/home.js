@@ -15,11 +15,11 @@
     const st = tt("strip").map((w) => `<span>${w}</span>`).join(""); document.getElementById("strip").innerHTML = st + st;
     document.getElementById("feats").innerHTML = tt("feats").map(([i, h, p, planned], n) => `<article class="am-feat" data-reveal><i class="am-feat-ico">${(window.AuraFeatureIcons && window.AuraFeatureIcons[n]) || i}</i><h3>${h}${planned ? `<em>${tt("planned")}</em>` : ""}</h3><p>${p}</p></article>`).join("");
     const picks = ["sofra", "pazar", "noir", "medina", "lokanta", "neon", "tatli", "kor", "bahce", "saray", "smash", "riviera"];
-    document.getElementById("rail").innerHTML = picks.map((id) => designs.find((d) => d.id === id)).map((d) => `<a class="am-design" href="gallery.html?template=${d.id}&lang=${S.lang}"><div class="am-design-frame"><img src="media/gallery-v3/${d.id}.webp" alt="${d.name}" loading="lazy" width="420" height="840"><span class="am-design-badge${d.tier === "premium" ? " is-premium" : ""}">${d.tier === "premium" ? "★ " + tt("premium") : tt("standard")}</span></div><h3>${d.name}</h3><p>${d.restaurant.name}</p></a>`).join("");
+    document.getElementById("rail").innerHTML = picks.map((id) => designs.find((d) => d.id === id)).map((d) => `<a class="am-design" href="gallery.html?template=${d.id}&lang=${S.lang}"><div class="am-design-frame"><img src="media/gallery-v3/${d.id}.webp?v=fr1" alt="${d.name}" loading="lazy" width="420" height="840"><span class="am-design-badge${d.tier === "premium" ? " is-premium" : ""}">${d.tier === "premium" ? "★ " + tt("premium") : tt("standard")}</span></div><h3>${d.name}</h3><p>${d.restaurant.name}</p></a>`).join("");
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { threshold: 0.1 });
     document.querySelectorAll("#feats [data-reveal]").forEach((el) => io.observe(el));
     const plans = window.AURA_MENU_CONFIG?.plans || [];
-    plans.forEach((p) => { const el = document.querySelector(`[data-plan="${p.id}"]`); if (el) el.textContent = `${new Intl.NumberFormat(S.lang === "tr" ? "tr-TR" : "en-US").format(p.amount)} TL`; });
+    plans.forEach((p) => { const el = document.querySelector(`[data-plan="${p.id}"]`); if (el) el.textContent = window.AURA_MENU_CONFIG.formatPrice(p.amount, S.lang); });
   }
   // Real client logos: add entries here, e.g. { name: "Mutlu Kebap", logo: "media/clients/mutlu.webp", url: "https://auramenu.space/mutlu" }
   const CLIENTS = [];

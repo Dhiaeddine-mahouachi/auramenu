@@ -2,9 +2,16 @@ window.AURA_MENU_CONFIG = Object.freeze({
   apiBase: "/api/auramenu",
   publicBase: "https://auramenu.space",
   dashboardUrl: "/account",
+  // BEGIN GENERATED AURAMENU PRICING
   selfBuildPrice: 399,
-  plans: [{id:"starter",name:"Standard",amount:399,interval:"monthly",hostingAmount:0},{id:"pro",name:"Premium",amount:599,interval:"monthly",hostingAmount:0},{id:"annual",name:"Annual",amount:2500,interval:"yearly",hostingAmount:0}],
+  plans: [{"id":"starter","name":"Standard","amount":399,"interval":"monthly","months":1,"hostingAmount":0,"designTier":"standard"},{"id":"pro","name":"Premium","amount":599,"interval":"monthly","months":1,"hostingAmount":0,"designTier":"premium"},{"id":"annual","name":"Annual","amount":2500,"interval":"yearly","months":12,"hostingAmount":0,"designTier":"standard"}],
+  nfcProducts: [{"id":"review-card","amount":600,"cards":1},{"id":"table-card","amount":200,"cards":1},{"id":"table-pack","amount":1500,"cards":10}],
+  currency: "TRY",
+  // END GENERATED AURAMENU PRICING
   currencyLabel: "TL",
+  formatPrice: (amount, lang = "tr") => new Intl.NumberFormat(
+    { tr: "tr-TR", en: "en-US", ar: "ar-u-nu-arab" }[lang] || "tr-TR"
+  ).format(amount) + " TL",
 });
 
 (() => {

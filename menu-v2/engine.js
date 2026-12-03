@@ -14,6 +14,8 @@
   const design = D.byId[params.get("design")] || D.designs[0];
   const embedded = params.get("embedded") === "1";
   const inGallery = params.get("gallery") === "1";
+  let advancedOrder = null;
+  let guestMenu = null;
   const LANGS = ["tr", "en", "ar", "fr"];
   const PLANNED_LANGS = [];
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -92,7 +94,9 @@
     const cats = (raw.categories || []).map((c, ci) => ({
       id: c.id || `c${ci}`, icon: c.icon || c.emoji || "🍽️", name: c.name || `${t("menu")} ${ci + 1}`,
       items: (c.items || []).map((it, ii) => ({
-        id: `${c.id || "c" + ci}-${ii}`, name: (it.translations && it.translations.name && Object.keys(it.translations.name).length ? { ...it.translations.name, tr: it.translations.name.tr || it.name, en: it.translations.name.en || it.name } : null) || it.name || "", desc: (it.translations && it.translations.description && Object.keys(it.translations.description).length ? { tr: it.description, en: it.description, ...it.translations.description } : null) || (it.desc ?? it.description ?? ""),
+        id: `${c.id || "c" + ci}-${ii}`, orderKey: `c${ci}-${ii}`,
+        variants: Array.isArray(it.variants) ? it.variants : [], extras: Array.isArray(it.extras) ? it.extras : [],
+        currency: it.currency, discountPrice: it.discountPrice, name: (it.translations && it.translations.name && Object.keys(it.translations.name).length ? { ...it.translations.name, tr: it.translations.name.tr || it.name, en: it.translations.name.en || it.name } : null) || it.name || "", desc: (it.translations && it.translations.description && Object.keys(it.translations.description).length ? { tr: it.description, en: it.description, ...it.translations.description } : null) || (it.desc ?? it.description ?? ""),
         price: typeof it.price === "number" ? it.price : parseFloat(String(it.price || "").replace(/[^\d.,]/g, "").replace(",", ".")) || 0,
         priceText: typeof it.price === "string" ? it.price : "",
         img: it.img || it.imageUrl || it.imageSmall || "", ingredients: Array.isArray(it.ingredients) ? { tr: it.ingredients.map((v) => tx(v)).join(", "), en: it.ingredients.map((v) => (v && v.en) || tx(v)).join(", "), ar: it.ingredients.map((v) => (v && v.ar) || tx(v)).join(", ") } : it.ingredients || "", allergens: Array.isArray(it.allergens) ? it.allergens.map((a) => (typeof a === "object" ? a.en || a.tr || "" : String(a))).map((a) => a.trim().toLowerCase()).filter(Boolean) : [],
@@ -197,7 +201,20 @@
   }
   const tags = (it) => (it.tags || []).filter((k) => UI.en.tags[k]).map((k) => `<span class="am-tag am-tag--${k}">${t("tags")[k]}</span>`).join("");
   function photo(it, cat, cls = "am-photo") {
-    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}" alt="${esc(tx(it.name))}" loading="lazy" decoding="async"></div>`;
+    let sizes = "";
+    if (it.img) {
+      try {
+        const url = new URL(it.img, location.href);
+        if (url.origin === location.origin && /^\/api\/auramenu\/images\/[a-f0-9-]{36}$/i.test(url.pathname)) {
+          const variants = [192, 480, 960].map(width => {
+            url.searchParams.set("w", width);
+            return `${url.href} ${width}w`;
+          });
+          sizes = ` srcset="${esc(variants.join(", "))}" sizes="(max-width: 560px) 100vw, 480px"`;
+        }
+      } catch {}
+    }
+    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" loading="lazy" decoding="async" fetchpriority="low"></div>`;
     const initials = tx(it.name).split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("");
     return `<div class="${cls} am-photo--none" aria-hidden="true"><span class="am-ph-icon">${esc(cat.icon)}</span><span class="am-ph-init">${esc(initials)}</span></div>`;
   }
@@ -243,7 +260,7 @@
     const head = `${logo}<p class="am-kicker">${statusPill()}</p><h1 class="am-title">${name}</h1>${tag ? `<p class="am-tagline">${tag}</p>` : ""}`;
     if (v === "orbit") {
       const pics = []; m.categories.forEach((c) => c.items.forEach((it) => it.img && pics.length < 8 && pics.push(it.img)));
-      return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt=""></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
+      return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt="" decoding="async" fetchpriority="low"></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
     }
     if (v === "board" || v === "minimal" || v === "magazine" || v === "frame") {
       const date = new Intl.DateTimeFormat(state.lang === "ar" ? "ar" : state.lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -254,7 +271,7 @@
 
   function videoBlock() {
     const v = state.menu.video; if (!v || !v.src) return "";
-    return `<section class="am-video" aria-label="${esc(t("videoKicker"))}"><div class="am-video-frame"><video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ""} muted loop playsinline preload="metadata" data-autoplay></video><button class="am-video-btn" data-vplay aria-label="${esc(t("play"))}">❚❚</button><button class="am-video-btn am-video-snd" data-vsound aria-label="${esc(t("videoSound"))}">🔇</button></div><div class="am-video-copy"><span class="am-video-kicker">● ${esc(t("videoKicker"))}</span><h2>${esc(tx(v.title) || t("videoTitle"))}</h2><p>${esc(tx(state.menu.tagline))}</p></div></section>`;
+    return `<section class="am-video" aria-label="${esc(t("videoKicker"))}"><div class="am-video-frame"><video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ""} muted loop playsinline preload="${v.poster ? "none" : "metadata"}" data-autoplay></video><button class="am-video-btn" data-vplay aria-label="${esc(t("play"))}">❚❚</button><button class="am-video-btn am-video-snd" data-vsound aria-label="${esc(t("videoSound"))}">🔇</button></div><div class="am-video-copy"><span class="am-video-kicker">● ${esc(t("videoKicker"))}</span><h2>${esc(tx(v.title) || t("videoTitle"))}</h2><p>${esc(tx(state.menu.tagline))}</p></div></section>`;
   }
   function marquee() {
     if (!design.fx.includes("marquee")) return "";
@@ -318,8 +335,8 @@
   }
 
   function cartBar() {
-    const n = [...state.cart.values()].reduce((a, b) => a + b, 0);
-    return `<button class="am-cartbar${n ? " is-on" : ""}" data-act="cart" aria-live="polite">${ico.bag}<span>${t("order")}</span><b class="am-cart-n">${n}</b><span class="am-cart-total">${money(cartTotal())}</span></button>`;
+    const n = advancedOrder ? advancedOrder.count() : [...state.cart.values()].reduce((a, b) => a + b, 0);
+    return `<button class="am-cartbar${n ? " is-on" : ""}" data-act="cart" aria-live="polite">${ico.bag}<span>${t("order")}</span><b class="am-cart-n">${n}</b><span class="am-cart-total">${advancedOrder ? esc(advancedOrder.total()) : money(cartTotal())}</span></button>`;
   }
   const findItem = (id) => { for (const c of state.menu.categories) for (const it of c.items) if (it.id === id) return [it, c]; return [null, null]; };
   const cartTotal = () => [...state.cart].reduce((s, [id, q]) => s + (findItem(id)[0]?.price || 0) * q, 0);
@@ -357,6 +374,7 @@
   }
   function openItem(id) {
     const [it, cat] = findItem(id); if (!it) return;
+    trackGuest("product", it.orderKey);
     let qty = 1; const out = it.available === false;
     const al = it.allergens.length ? it.allergens.map((a) => `<li>${ALLERGENS[a]?.i || "•"} ${ALLERGENS[a]?.[state.lang] || ALLERGENS[a]?.en || a}</li>`).join("") : `<li class="is-none">✓ ${t("noAllergens")}</li>`;
     const d = sheet(`${it.video ? `<div class="am-sheet-photo"><video src="${esc(it.video)}" ${it.img ? `poster="${esc(it.img)}"` : ""} autoplay muted loop playsinline></video></div>` : photo(it, cat, "am-sheet-photo")}
@@ -365,19 +383,28 @@
       ${tx(it.desc) ? `<p class="am-sheet-desc">${esc(tx(it.desc))}</p>` : ""}
       ${tx(it.ingredients) ? `<h3>${t("ingredients")}</h3><p>${esc(tx(it.ingredients))}</p>` : ""}
       <h3>${t("allergens")}</h3><ul class="am-allergens">${al}</ul>
+      ${advancedOrder && !out ? advancedOrder.optionsMarkup(it) : ""}
       <div class="am-sheet-buy"><b class="am-price">${money(it.price, it)}</b>
         <div class="am-qty" ${out ? "hidden" : ""}><button data-q="-1" aria-label="-">−</button><output>1</output><button data-q="1" aria-label="+">+</button></div>
         <button class="am-btn2" data-addq ${out ? "disabled" : ""}>${out ? t("soldOut") : t("add")}</button></div>
       ${state.currency && state.currency !== state.menu.currency ? `<p class="am-approx">${t("approx").replace("{base}", state.menu.currency)}</p>` : ""}</div>`, "am-sheet--item");
     d.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { qty = Math.max(1, Math.min(20, qty + Number(b.dataset.q))); d.querySelector("output").textContent = qty; });
-    d.querySelector("[data-addq]").onclick = () => { addToCart(id, qty); d.close2(); };
+    d.querySelector("[data-addq]").onclick = () => { if (addToCart(id, qty, d) !== false) d.close2(); };
   }
-  function addToCart(id, n = 1) {
+  function addToCart(id, n = 1, dialog) {
     const [it] = findItem(id); if (!it || it.available === false) return;
-    state.cart.set(id, Math.min(20, (state.cart.get(id) || 0) + n)); updateCart(); toast(`${t("added")}: ${tx(it.name)}`);
+    if (advancedOrder) {
+      if (!dialog && (it.variants.length || it.extras.length)) return openItem(id);
+      if (!advancedOrder.add(it, n, dialog)) return false;
+    } else {
+      state.cart.set(id, Math.min(20, (state.cart.get(id) || 0) + n));
+      updateCart();
+    }
+    toast(`${t("added")}: ${tx(it.name)}`);
     const b = $(`[data-add="${CSS.escape(id)}"]`); b?.classList.add("is-pop"); setTimeout(() => b?.classList.remove("is-pop"), 400);
   }
   function openCart() {
+    if (advancedOrder) return advancedOrder.open();
     const rows = () => state.cart.size ? [...state.cart].map(([id, q]) => { const [it] = findItem(id); return `<li><span>${esc(tx(it.name))}</span><div class="am-qty"><button data-cq="${esc(id)}" data-d="-1">−</button><output>${q}</output><button data-cq="${esc(id)}" data-d="1">+</button></div><b>${money(it.price * q)}</b></li>`; }).join("") : `<li class="is-empty">${t("empty")}</li>`;
     const d = sheet(`<div class="am-sheet-body"><h2>${ico.bag} ${t("order")}</h2><ul class="am-cart">${rows()}</ul>
       <p class="am-cart-sum">${t("total")} <b>${money(cartTotal())}</b></p>
@@ -433,6 +460,7 @@
   }
   function wire() {
     wireItems();
+    $$("[data-wa]").forEach(link => link.addEventListener("click", () => trackGuest("whatsapp")));
     $$("[data-lang]").forEach((b) => b.onclick = () => { state.lang = b.dataset.lang; store.set("auraMenuUiLanguage", state.lang); render(); window.parent !== window && window.parent.postMessage({ type: "auramenu:lang", lang: state.lang }, "*"); });
     $("[data-currency]").onchange = (e) => { state.currency = e.target.value; store.set("am2-currency", state.currency); render(); };
     $('[data-act="mode"]').onclick = () => { state.mode = state.mode === "dark" ? "light" : "dark"; store.set(`am2-mode-${design.id}`, state.mode); applyTheme(); $('[data-act="mode"]').setAttribute("aria-pressed", state.mode === "dark"); };
@@ -487,6 +515,10 @@
     (function loop() { ctx.clearRect(0, 0, w, h); for (const p of ps) { p.y -= p.v; p.s += 0.02; p.x += Math.sin(p.s) * 0.4; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } const a = Math.max(0, Math.min(1, p.y / h)); ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(80 * a)},40,${0.85 * a})`; ctx.shadowBlur = 12; ctx.shadowColor = "#ff7a2f"; ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } requestAnimationFrame(loop); })();
   }
 
+  function trackGuest(event, item) {
+    if (!guestMenu) return;
+    parent.postMessage({ type: "auramenu:interaction", event, item, lang: state.lang }, location.origin);
+  }
   /* ── Boot ────────────────────────────────────────────────────────────── */
   function boot(menu) { state.menu = menu; state.cart.clear(); if (embedded) state.mode = menu.theme?.mode || design.mode; else if (menu.theme?.mode && !store.get(`am2-mode-${design.id}`)) state.mode = menu.theme.mode; render(); }
   if (embedded) {
@@ -494,7 +526,23 @@
       if (location.origin !== "null" && e.origin !== location.origin) return;
       if (e.source !== window.parent || e.data?.type !== "auramenu:render" || !e.data.menu) return;
       if (e.data.menu.menuLanguage && LANGS.includes(e.data.menu.menuLanguage)) state.lang = e.data.menu.menuLanguage;
-      boot(normalize(e.data.menu, Boolean(e.data.draft)));
+      const menu = normalize(e.data.menu, Boolean(e.data.draft));
+      if (!e.data.draft && Number.isSafeInteger(e.data.menu.revision) && /^[a-z0-9-]{1,80}$/.test(e.data.menu.slug || "")) {
+        const previous = guestMenu;
+        guestMenu = e.data.menu;
+        if ((!previous || previous.revision !== guestMenu.revision || previous.slug !== guestMenu.slug) && window.AuraMenuOrder) {
+          advancedOrder = window.AuraMenuOrder.create({
+            slug: guestMenu.slug, revision: guestMenu.revision, table: params.get("t") || "", currency: menu.currency,
+            items: menu.categories.flatMap(category => category.items), language: () => state.lang,
+            sheet, escape: esc, translate: tx, text: t, icons: ico, update: updateCart,
+            onOrder: () => trackGuest("whatsapp"),
+          });
+        }
+      } else {
+        guestMenu = null;
+        advancedOrder = null;
+      }
+      boot(menu);
     });
     window.parent.postMessage({ type: "auramenu:template-ready", template: design.id, engine: 2 }, location.origin === "null" ? "*" : location.origin);
   }

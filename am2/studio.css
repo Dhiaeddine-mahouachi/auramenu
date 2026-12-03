@@ -135,9 +135,9 @@
 @media(max-width:1180px){.st-body{grid-template-columns:1fr}.st-preview{position:static;max-width:400px;margin:0 auto;width:100%}}
 @media(max-width:860px){
   .am-studio{grid-template-columns:1fr}
-  .st-side{position:fixed;inset:0 auto 0 0;z-index:40;width:270px;transform:translateX(-105%);transition:transform .3s var(--am-ease)}
+  .st-side{position:fixed;inset:0 auto 0 0;z-index:40;width:270px;transform:translateX(-105%);transition:transform .3s var(--am-ease);overflow-y:auto}
   :root[dir=rtl] .st-side{inset:0 0 0 auto;transform:translateX(105%)}
-  .is-nav .st-side{transform:none}
+  .is-nav .st-side,:root[dir=rtl] .is-nav .st-side{transform:none}
   .st-burger{display:block}
   .st-top{padding:12px 14px;flex-wrap:wrap}.st-top-actions{width:100%}.st-top-actions #save{margin-inline-start:auto}
   .st-body{padding:14px}.st-grid,.st-item-grid,.st-qr{grid-template-columns:1fr}
@@ -154,3 +154,25 @@
 .st-menus li span{display:grid;gap:2px;min-width:0}
 .st-menus small{color:var(--am-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .st-team-add{margin-top:16px}
+
+#studioQr #qrBox svg{display:block;width:min(100%,260px);height:auto;margin:12px auto}
+#studioQr [data-qr-url]{overflow-wrap:anywhere;text-align:center}
+#studioQr [data-qr-message]:empty{display:none}
+.st-menus li{flex-wrap:wrap}
+
+.st-analytics-filters{flex-wrap:wrap;align-items:end}
+.st-analytics-output section{margin-block:18px}
+.st-analytics-bars{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:24rem;overflow:auto}
+.st-analytics-bars li{display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;align-items:center;gap:8px}
+.st-analytics-bars meter{width:100%;height:1rem}
+#studioAnalytics [hidden],#studioNfc [hidden]{display:none!important}
+
+.st-order-options{min-width:0;border:1px solid var(--am-border);border-radius:12px;padding:12px}
+.st-order-options .st-row{flex-wrap:wrap;align-items:end;margin-block:8px}
+.st-order-options input{width:100%}
+
+.am-dish-translations{grid-column:1/-1;font-size:.9rem}
+.am-dish-translations summary{cursor:pointer}
+.am-dish-translations .am-field{margin-block:8px}
+
+#studioAuri [hidden]{display:none!important}

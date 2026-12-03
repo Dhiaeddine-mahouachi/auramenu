@@ -5,6 +5,7 @@
   "use strict";
   const S = window.AuraSite, { designs, byId } = window.AURAMENU_DESIGNS;
   const API = window.AURA_MENU_CONFIG?.apiBase || "/api/auramenu";
+  const publicBase = window.AURAMENU_ACCOUNTS_ORIGIN ? location.origin : window.AURA_MENU_CONFIG.publicBase;
   const params = new URLSearchParams(location.search);
   const DEMO = params.get("demo") === "1";
   const $ = (id) => document.getElementById(id);
@@ -40,9 +41,27 @@
   };
   const t = (k) => copy[S.lang]?.[k] ?? copy.en[k];
 
+  const publishingCopy = {
+    en: { publish: "Publish menu", published: "Menu published", save: "Save your changes before publishing.", failed: "Couldn't publish the menu." },
+    tr: { publish: "Menüyü yayınla", published: "Menü yayınlandı", save: "Yayınlamadan önce değişiklikleri kaydet.", failed: "Menü yayınlanamadı." },
+    ar: { publish: "انشر القائمة", published: "تم نشر القائمة", save: "احفظ تغييراتك قبل النشر.", failed: "تعذر نشر القائمة." },
+  };
+  const publishing = () => publishingCopy[S.lang] ?? publishingCopy.en;
+  const historyCopy = {
+    en: ["Published versions", "Preview", "Restore", "Return to current preview", "No published versions yet.", "Publish this version to the public menu?", "Version restored", "More versions"],
+    tr: ["Yayınlanan sürümler", "Önizle", "Geri yükle", "Geçerli önizlemeye dön", "Henüz yayınlanan sürüm yok.", "Bu sürüm yayındaki menü olarak yayınlansın mı?", "Sürüm geri yüklendi", "Daha fazla sürüm"],
+    ar: ["الإصدارات المنشورة", "معاينة", "استعادة", "العودة إلى المعاينة الحالية", "لا توجد إصدارات منشورة بعد.", "هل تريد نشر هذا الإصدار في القائمة العامة؟", "تمت استعادة الإصدار", "المزيد من الإصدارات"],
+  };
+
+  const historyPublish = {
+    en: ["Publish this version", "Previewing version", "System", "Team member", "Administrator", "Menu access token"],
+    tr: ["Bu sürümü yayınla", "Önizlenen sürüm", "Sistem", "Ekip üyesi", "Yönetici", "Menü erişim anahtarı"],
+    ar: ["انشر هذا الإصدار", "معاينة الإصدار", "النظام", "عضو الفريق", "المسؤول", "رمز الوصول إلى القائمة"],
+  };
+  let historicalMenu = null;
   let menu = null, token = "", tab = "overview", dirty = false, frameReady = false, canEdit = true, role = "owner", designTier = null;
   // Tabs each role may open; the server enforces the same rules on save.
-  const ROLE_TABS = { owner: null, manager: ["overview", "menu", "design", "info", "media", "qr", "team"], editor: ["overview", "menu", "qr"] };
+  const ROLE_TABS = { owner: null, manager: ["overview", "menu", "design", "info", "media", "qr", "analytics", "team"], editor: ["overview", "menu", "qr"] };
   const allowed = (name) => !ROLE_TABS[role] || ROLE_TABS[role].includes(name);
 
   /* ── API adapters (AuraDigital: restaurant/design presentation + item metadata) ── */
@@ -125,40 +144,85 @@
 
   /* ── Preview (same render contract as builder.js) ──────────────────── */
   function engineMenu() {
-    return { ...menu, theme: menu.accent ? { accent: menu.accent } : menu.theme, menuLanguage: S.lang, categories: menu.categories.map((c) => ({ name: c.name, emoji: c.emoji, items: c.items.map((i) => ({ ...i, tags: [...(i.featured ? ["chef"] : [])] })) })) };
+    const selected = historicalMenu || menu;
+    return { ...selected, theme: selected.accent ? { accent: selected.accent } : selected.theme, menuLanguage: S.lang, categories: selected.categories.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, imageUrl: i.imageData || i.imageUrl, tags: [...(i.featured ? ["chef"] : [])] })) })) };
   }
-  function loadFrame() { frameReady = false; $("preview").src = `menu-v2.html?design=${encodeURIComponent(byId[menu.templateId] ? menu.templateId : "std-01")}&embedded=1`; $("designName").textContent = byId[menu.templateId]?.name || menu.templateId; }
+  function loadFrame() {
+    frameReady = false;
+    const selected = historicalMenu || menu;
+    const legacyFiles = { modern: "c.html", orbit: "b.html", maison: "a.html", taste3d: "d.html" };
+    const legacy = historicalMenu && Object.hasOwn(legacyFiles, selected.templateId) ? legacyFiles[selected.templateId] : "";
+    $("preview").src = legacy
+      ? `${legacy}?embedded=1`
+      : `menu-v2.html?design=${encodeURIComponent(byId[selected.templateId] ? selected.templateId : "std-01")}&embedded=1`;
+    $("designName").textContent = byId[selected.templateId]?.name || selected.templateId;
+  }
   let pt; function push() { clearTimeout(pt); pt = setTimeout(() => frameReady && $("preview").contentWindow?.postMessage({ type: "auramenu:render", menu: engineMenu(), draft: true }, location.origin === "null" ? "*" : location.origin), 80); }
   window.addEventListener("message", (e) => { if (e.source === $("preview").contentWindow && e.data?.type === "auramenu:template-ready") { frameReady = true; push(); } });
 
   /* ── Tabs ──────────────────────────────────────────────────────────── */
   const field = (label, key, val, type = "text", extra = "") => `<label class="am-field"><span>${label}</span><input type="${type}" data-k="${key}" value="${esc(val)}" ${extra}></label>`;
+  const analyticsTitle = () => ({ tr: "Analizler", en: "Analytics", ar: "الإحصاءات" })[S.lang] || "Analytics";
+  const photoCopy = {
+    en: { upload: "Choose a photo", remove: "Remove photo", invalidPhoto: "Choose a JPEG, PNG, WebP or AVIF image.", sourceTooLarge: "Choose a photo under 20 MB.", photoTooLarge: "This photo could not be compressed." },
+    tr: { upload: "Fotoğraf seç", remove: "Fotoğrafı kaldır", invalidPhoto: "JPEG, PNG, WebP veya AVIF seçin.", sourceTooLarge: "20 MB altında bir fotoğraf seçin.", photoTooLarge: "Bu fotoğraf sıkıştırılamadı." },
+    ar: { upload: "اختر صورة", remove: "إزالة الصورة", invalidPhoto: "اختر صورة JPEG أو PNG أو WebP أو AVIF.", sourceTooLarge: "اختر صورة بحجم أقل من 20 ميغابايت.", photoTooLarge: "تعذر ضغط هذه الصورة." },
+  };
+  const photoLabels = () => photoCopy[S.lang] || photoCopy.en;
+  function itemOptions(item, categoryIndex, itemIndex) {
+    const labels = {
+      en: ["Variants", "Extras", "Add", "Remove"], tr: ["Seçenekler", "Ekstralar", "Ekle", "Kaldır"],
+      ar: ["الخيارات", "الإضافات", "إضافة", "إزالة"],
+    };
+    const [variants, extras, add, remove] = labels[S.lang] || labels.en;
+    return [["variants", variants], ["extras", extras]].map(([key, title]) => {
+      const scope = `${categoryIndex}:${itemIndex}:${key}`;
+      const options = item[key] || [];
+      return `<fieldset class="st-wide st-order-options"><legend>${title}</legend>${options.map((option, index) => {
+        const value = (typeof option.name === "object" ? option.name?.[S.lang] || "" : option.name) || "";
+        const code = `${scope}:${index}`;
+        return `<div class="st-row"><label class="am-field">${t("name")}<input maxlength="100" data-option-field="${code}:name" value="${esc(value)}"></label>
+          <label class="am-field">${t("price")}<input maxlength="40" inputmode="decimal" data-option-field="${code}:price" value="${esc(option.price)}"></label>
+          <button type="button" class="am-btn am-btn--sm am-btn--ghost" data-option-remove="${code}">${remove}</button></div>`;
+      }).join("")}${options.length < 20 ? `<button type="button" class="am-btn am-btn--sm am-btn--ghost" data-option-add="${scope}">${add}</button>` : ""}</fieldset>`;
+    }).join("");
+  }
   const views = {
+    analytics() {
+      return `<div class="st-card"><h2>${analyticsTitle()}</h2><div id="studioAnalytics"></div></div>`;
+    },
     team() {
       return `<div class="st-card"><h2>${t("tTeam")}</h2><p class="st-muted">${t("teamIntro")}</p><ul class="st-menus" id="teamList"><li>…</li></ul>${role === "owner" ? `<form class="st-row st-team-add" id="teamForm"><label class="am-field"><span>${t("teamEmail")}</span><input id="teamEmail" type="email" required autocomplete="off"></label><label class="am-field"><span>${t("teamRole")}</span><select id="teamRole"><option value="editor">${t("rEditor")}</option><option value="manager">${t("rManager")}</option></select></label><button class="am-btn am-btn--brand">${t("teamAdd")}</button></form><p class="st-muted">${t("teamNote")}</p>` : ""}</div>`;
     },
     overview() {
       const items = menu.categories.flatMap((c) => c.items), sold = items.filter((i) => i.available === false).length;
-      const url = `auramenu.space/${menu.slug || ""}`;
+      const url = new URL(`/${encodeURIComponent(menu.slug || "")}`, publicBase);
+      const history = historyCopy[S.lang] || historyCopy.en;
       return `<div class="st-card st-hero"><h2>${t("ovTitle")}</h2><div class="st-stats"><div><b>${items.length}</b><span>${t("ovItems")}</span></div><div><b>${menu.categories.length}</b><span>${t("ovCats")}</span></div><div><b>${sold}</b><span>${t("ovSold")}</span></div><div><b>${esc(byId[menu.templateId]?.name || "—")}</b><span>${t("ovDesign")}</span></div></div></div>
-        <div class="st-card"><h3>${t("ovUrl")}</h3><div class="st-url"><code>${esc(url)}</code><button class="am-btn am-btn--sm" data-copy="https://${esc(url)}">${t("copy")}</button></div></div>
+        <div class="st-card"><h3>${t("ovUrl")}</h3><div class="st-url"><code>${esc(url.host + url.pathname)}</code><button class="am-btn am-btn--sm" data-copy="${esc(url.href)}">${t("copy")}</button></div>${!DEMO && menu.canPublish ? `<button type="button" class="am-btn am-btn--brand" data-publish>${publishing().publish}</button>` : ""}</div>
+        ${!DEMO && Number.isSafeInteger(menu.revision) ? `<div class="st-card"><button type="button" class="am-btn am-btn--ghost" data-history>${history[0]}</button><div id="publicationHistory" aria-live="polite"></div></div>` : ""}
         <div class="st-card"><h3>${t("quick")}</h3><div class="st-quick"><button data-go="menu">✏️ ${t("qPrice")}</button><button data-go="menu">🚫 ${t("qSold")}</button><button data-go="design">🎨 ${t("qDesign")}</button><button data-go="qr">🔳 ${t("qQr")}</button></div></div>`;
     },
     menu() {
-      return menu.categories.map((c, ci) => `<section class="st-card st-cat"><div class="st-cat-head"><input class="st-emoji" data-c="${ci}" data-ck="emoji" value="${esc(c.emoji || "🍽️")}" aria-label="${t("icon")}" maxlength="4"><input class="st-cat-name" data-c="${ci}" data-ck="name" value="${esc(c.name)}" aria-label="${t("cat")}"><button class="st-ico" data-cmove="${ci}:-1" aria-label="${t("up")}">↑</button><button class="st-ico" data-cmove="${ci}:1" aria-label="${t("down")}">↓</button><button class="st-ico st-del" data-cdel="${ci}" aria-label="${t("remove")}">✕</button></div>
+      const tools = !DEMO && Number.isSafeInteger(menu.revision) && canEdit ? '<section id="studioAuri" class="st-card"></section>' : '';
+      return tools + menu.categories.map((c, ci) => `<section class="st-card st-cat"><div class="st-cat-head"><input class="st-emoji" data-c="${ci}" data-ck="emoji" value="${esc(c.emoji || "🍽️")}" aria-label="${t("icon")}" maxlength="4"><input class="st-cat-name" data-c="${ci}" data-ck="name" value="${esc(c.name)}" aria-label="${t("cat")}"><button class="st-ico" data-cmove="${ci}:-1" aria-label="${t("up")}">↑</button><button class="st-ico" data-cmove="${ci}:1" aria-label="${t("down")}">↓</button><button class="st-ico st-del" data-cdel="${ci}" aria-label="${t("remove")}">✕</button></div>
         ${c.items.map((it, ii) => `<details class="st-item"${ii === 0 && ci === 0 ? " open" : ""}><summary>${it.imageUrl ? `<img src="${esc(it.imageUrl)}" alt="" loading="lazy">` : `<span class="st-noimg">${esc(c.emoji || "🍽️")}</span>`}<b>${esc(it.name || "—")}</b><span class="st-av st-av--${it.available === false ? "out" : it.available === "limited" ? "low" : "on"}"></span><em>${esc(it.price)} ${esc(menu.currency || "TRY")}</em></summary>
           <div class="st-item-grid">${["name", "price"].map((k) => `<label class="am-field"><span>${t(k)}</span><input data-c="${ci}" data-i="${ii}" data-ik="${k}" value="${esc(it[k])}" ${k === "price" ? 'inputmode="decimal"' : ""}></label>`).join("")}
           <label class="am-field st-wide"><span>${t("desc")}</span><textarea rows="2" data-c="${ci}" data-i="${ii}" data-ik="description">${esc(it.description)}</textarea></label>
           <label class="am-field st-wide"><span>${t("ingredients")}</span><input data-c="${ci}" data-i="${ii}" data-ik="ingredients" value="${esc(it.ingredients)}"></label>
           <label class="am-field"><span>${t("photo")}</span><input type="url" data-c="${ci}" data-i="${ii}" data-ik="imageUrl" value="${esc(it.imageUrl)}"></label>
+          <div class="st-wide st-row"><label class="am-field">${photoLabels().upload}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" data-image-upload="${ci}:${ii}" ${canEdit ? "" : "disabled"}></label>
+          <button type="button" class="am-btn am-btn--sm am-btn--ghost" data-image-remove="${ci}:${ii}" ${it.imageUrl || it.imageData || it.imageSmall ? "" : "hidden"}>${photoLabels().remove}</button></div>
           <label class="am-field"><span>${t("video")}</span><input type="url" data-c="${ci}" data-i="${ii}" data-ik="video" value="${esc(it.video)}"></label>
           <fieldset class="st-wide st-seg"><legend>${t("avail")}</legend>${[[true, "aOn"], ["limited", "aLow"], [false, "aOut"]].map(([v, k]) => `<label><input type="radio" name="av-${ci}-${ii}" data-c="${ci}" data-i="${ii}" data-av="${v}" ${String(it.available ?? true) === String(v) ? "checked" : ""}><span>${t(k)}</span></label>`).join("")}<label class="st-feat"><input type="checkbox" data-c="${ci}" data-i="${ii}" data-feat ${it.featured ? "checked" : ""}><span>⭐ ${t("featured")}</span></label></fieldset>
           <fieldset class="st-wide st-al"><legend>${t("allergens")}</legend>${ALLERGENS.map((a) => `<label><input type="checkbox" data-c="${ci}" data-i="${ii}" data-al="${a}" ${(it.allergens || []).includes(a) ? "checked" : ""}><span>${a}</span></label>`).join("")}</fieldset>
+          ${window.AuraMenuDishTranslations.fields(it, S.lang, esc, ci, ii)}
+          ${itemOptions(it, ci, ii)}
           <div class="st-wide st-item-actions"><button class="st-ico" data-imove="${ci}:${ii}:-1">↑</button><button class="st-ico" data-imove="${ci}:${ii}:1">↓</button><button class="am-btn am-btn--sm am-btn--ghost st-del" data-idel="${ci}:${ii}">${t("remove")}</button></div></div></details>`).join("")}
         <button class="st-add" data-iadd="${ci}">${t("addItem")}</button></section>`).join("") + `<button class="am-btn am-btn--ghost" data-cadd style="width:100%">${t("addCat")}</button>`;
     },
     design() {
-      return `<div class="st-card"><h2>${t("dTitle")}</h2><p class="st-muted">${t("dText")}</p><div class="st-designs">${designs.filter((d) => !designTier || d.tier === designTier || d.code === menu.templateId).map((d) => `<button class="st-design${d.code === menu.templateId ? " is-on" : ""}" data-design="${d.code}"><img src="media/gallery-v3/${d.id}.webp" alt="" loading="lazy"><span>${esc(d.name)}${d.tier === "premium" ? " ★" : ""}</span>${d.code === menu.templateId ? `<em>${t("current")}</em>` : ""}</button>`).join("")}</div></div>`;
+      return `<div class="st-card"><h2>${t("dTitle")}</h2><p class="st-muted">${t("dText")}</p><div class="st-designs">${designs.filter((d) => !designTier || d.tier === designTier || d.code === menu.templateId).map((d) => `<button class="st-design${d.code === menu.templateId ? " is-on" : ""}" data-design="${d.code}"><img src="media/gallery-v3/${d.id}.webp?v=fr1" alt="" loading="lazy"><span>${esc(d.name)}${d.tier === "premium" ? " ★" : ""}</span>${d.code === menu.templateId ? `<em>${t("current")}</em>` : ""}</button>`).join("")}</div></div>`;
     },
     info() {
       const h = menu.hours || {}, s = menu.socials || {};
@@ -171,28 +235,58 @@
       return `<div class="st-card"><h2>🎬 ${t("mTitle")}</h2><p class="st-muted">${t("mText")}</p><div class="st-grid">${field(t("vSrc"), "video.src", v.src, "url")}${field(t("vPoster"), "video.poster", v.poster, "url")}${field(t("vTitle"), "video.title", v.title)}</div>${v.src ? `<video class="st-vid" src="${esc(v.src)}" muted loop playsinline autoplay></video>` : ""}<button class="am-btn am-btn--sm am-btn--ghost" data-vremove>${t("vRemove")}</button></div>`;
     },
     qr() {
-      return `<div class="st-card st-qr"><div><h2>${t("qTitle")}</h2><p class="st-muted">${t("qText")}</p><button class="am-btn am-btn--brand" data-qrdl>${t("qDownload")}</button></div><div class="st-qrbox"><div id="qrBox"></div><b>${esc(menu.businessName)}</b><small>auramenu.space/${esc(menu.slug || "")}</small></div></div>
-        <div class="st-card"><h3>📶 ${t("nfcTitle")}</h3><p class="st-muted">${t("nfcText")}</p><a class="am-btn am-btn--ghost" href="https://auradigitalworks.com/nfc" target="_blank" rel="noopener">${t("nfcBtn")}</a></div>`;
+      return `<div class="st-card"><h2>${t("qTitle")}</h2><p class="st-muted">${t("qText")}</p><div id="studioQr"></div></div>
+        <div class="st-card"><h3>${t("nfcTitle")}</h3>${!DEMO && role === "owner" ? `<div id="studioNfc"></div>` : `<p class="st-muted">${t("nfcText")}</p><a class="am-btn am-btn--ghost" href="https://auradigitalworks.com/nfc" target="_blank" rel="noopener">${t("nfcBtn")}</a>`}</div>`;
     },
     plan() {
       if (DEMO || !menu.billing) return `<div class="st-card"><h2>${t("pTitle")}</h2><p class="st-muted">${t("pNoData")}</p></div>`;
       const b = menu.billing;
-      return `<div class="st-card"><h2>${t("pTitle")}</h2><div class="st-stats"><div><b>${esc(b.planName || "—")}</b><span>${esc(b.amount || "")} TL</span></div><div><b>${b.paidUntil ? new Date(b.paidUntil).toLocaleDateString(S.lang) : "—"}</b><span>${t("pPaid")}</span></div></div><a class="am-btn am-btn--brand" href="status.html?id=${encodeURIComponent(menu.id)}&lang=${S.lang}">${t("pDetails")}</a></div>`;
+      return `<div class="st-card"><h2>${t("pTitle")}</h2><div class="st-stats"><div><b>${esc(b.planName || "—")}</b><span>${Number.isFinite(b.amount) ? esc(window.AURA_MENU_CONFIG.formatPrice(b.amount, S.lang)) : "—"}</span></div><div><b>${b.paidUntil ? new Date(b.paidUntil).toLocaleDateString(S.lang) : "—"}</b><span>${t("pPaid")}</span></div></div><a class="am-btn am-btn--brand" href="status.html?id=${encodeURIComponent(menu.id)}&lang=${S.lang}">${t("pDetails")}</a></div>`;
     },
   };
 
   function render() {
-    if (!allowed(tab)) tab = "overview";
-    document.querySelectorAll("[data-tab]").forEach((b) => { b.hidden = !DEMO && !allowed(b.dataset.tab); });
+    if (!allowed(tab) || (DEMO && tab === "analytics")) tab = "overview";
+    const analyticsButton = document.querySelector('[data-tab="analytics"]');
+    analyticsButton.querySelector("span").textContent = analyticsTitle();
+    document.querySelectorAll("[data-tab]").forEach((b) => { b.hidden = b.dataset.tab === "analytics" && DEMO || !DEMO && !allowed(b.dataset.tab); });
     if (role !== "owner" && !DEMO && canEdit) { $("banner").hidden = false; $("banner").textContent = t(role === "editor" ? "roleEditor" : "roleManager"); }
     document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
     $("panel").innerHTML = views[tab](); wire();
     $("bizName").textContent = menu.businessName || "AuraMenu";
-    const st = DEMO ? "demo" : menu.status === "approved" || menu.billing?.active ? "live" : menu.status === "pending" ? "pending" : "draft";
+    const st = DEMO ? "demo" : (menu.status === "approved" && menu.paymentStatus === "paid" && (!menu.billing || menu.billing.active)) ? "live" : menu.status === "pending" ? "pending" : "draft";
     $("statusBadge").textContent = t("status")[st]; $("statusBadge").dataset.s = st;
-    $("openMenu").href = DEMO ? `menu-v2.html?design=${menu.templateId}` : `https://auramenu.space/${menu.slug || ""}`;
-    if (tab === "qr") drawQr();
+    $("openMenu").href = DEMO ? `menu-v2.html?design=${menu.templateId}` : new URL(`/${encodeURIComponent(menu.slug || "")}`, publicBase).href;
+    const auri = $("studioAuri");
+    if (auri) {
+      const path = `/account/menus/${encodeURIComponent(menu.id)}/auri/`;
+      window.AuraMenuStudioAuri.mount(auri, {
+        lang: S.lang, menu, canChange: () => !dirty && !$("save").disabled,
+        request: (action, body) => req(path + action, { method: "POST", body: JSON.stringify(body) }),
+        reload: async () => {
+          const result = await req(`/dashboard/${encodeURIComponent(menu.id)}`);
+          menu = fromServer(result.menu);
+          render();
+          push();
+        },
+      });
+    }
+    if (tab === "qr") {
+      drawQr();
+      const nfc = $("studioNfc");
+      if (nfc) window.AuraMenuStudioNfc.mount(nfc, {
+        lang: S.lang, productCatalogue: window.AURA_MENU_CONFIG.nfcProducts,
+        request: options => req(`/account/menus/${encodeURIComponent(menu.id)}/nfc`, options),
+      });
+    }
     if (tab === "team") loadTeam();
+    if (tab === "analytics") {
+      const path = `/account/menus/${encodeURIComponent(menu.id)}/analytics`;
+      window.AuraMenuStudioAnalytics.mount($("studioAnalytics"), {
+        lang: S.lang, path: API + path,
+        request: (query, options) => req(path + (query.size ? "?" + query : ""), options),
+      });
+    }
   }
   const changed = () => { dirty = true; $("save").classList.add("is-dirty"); push(); };
   function wire() {
@@ -203,6 +297,75 @@
     P.querySelectorAll("[data-h],[data-hclosed]").forEach((el) => el.addEventListener("change", hours));
     P.querySelectorAll("[data-ck]").forEach((el) => el.addEventListener("input", () => { menu.categories[el.dataset.c][el.dataset.ck] = el.value; changed(); }));
     P.querySelectorAll("[data-ik]").forEach((el) => el.addEventListener("input", () => { const it = menu.categories[el.dataset.c].items[el.dataset.i]; it[el.dataset.ik] = el.value; if (el.dataset.ik === "name") el.closest("details").querySelector("summary b").textContent = el.value || "—"; changed(); }));
+    P.querySelectorAll("[data-fr-field]").forEach(input => input.addEventListener("input", () => {
+      const item = menu.categories[input.dataset.frCategory].items[input.dataset.frItem];
+      window.AuraMenuDishTranslations.change(item, input.dataset.frField, input.value);
+      changed();
+    }));
+    const productFor = code => {
+      const [category, item] = code.split(":").map(Number);
+      return menu.categories[category]?.items[item];
+    };
+    P.querySelectorAll("[data-image-upload]").forEach(input => input.addEventListener("change", async () => {
+      const file = input.files[0];
+      const identity = menu, product = productFor(input.dataset.imageUpload);
+      const remove = input.closest(".st-row").querySelector("[data-image-remove]");
+      if (!file || !product || !canEdit) return;
+      input.disabled = true;
+      try {
+        const image = await window.AuraMenuPhoto.compress(file, photoLabels());
+        if (menu !== identity || product !== productFor(input.dataset.imageUpload)) return;
+        product.imageData = image;
+        product.imageSmall = "";
+        remove.hidden = false;
+        changed();
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        input.value = "";
+        input.disabled = false;
+      }
+    }));
+    P.querySelectorAll("[data-image-remove]").forEach(button => button.onclick = () => {
+      const product = productFor(button.dataset.imageRemove);
+      if (!product || !canEdit) return;
+      product.imageUrl = "";
+      product.imageSmall = "";
+      delete product.imageData;
+      const url = button.closest("details").querySelector('[data-ik="imageUrl"]');
+      if (url) url.value = "";
+      button.hidden = true;
+      changed();
+    });
+    function optionGroup(code) {
+      const [category, index, key, optionIndex, field] = code.split(":");
+      const item = menu.categories[category].items[index];
+      const options = item[key] ||= [];
+      return { options, optionIndex: Number(optionIndex), field, category, index };
+    }
+    function refreshOptionGroup(category, index) {
+      changed();
+      render();
+      const details = P.querySelector(`[data-ik="name"][data-c="${category}"][data-i="${index}"]`)?.closest("details");
+      if (details) details.open = true;
+    }
+    P.querySelectorAll("[data-option-field]").forEach(input => input.oninput = () => {
+      const { options, optionIndex, field } = optionGroup(input.dataset.optionField);
+      const option = options[optionIndex];
+      if (field === "name" && typeof option.name === "object" && option.name !== null) option.name[S.lang] = input.value;
+      else option[field] = input.value;
+      changed();
+    });
+    P.querySelectorAll("[data-option-add]").forEach(button => button.onclick = () => {
+      const { options, category, index } = optionGroup(button.dataset.optionAdd);
+      options.push({ name: "", price: "" });
+      refreshOptionGroup(category, index);
+    });
+    P.querySelectorAll("[data-option-remove]").forEach(button => button.onclick = () => {
+      const { options, optionIndex, category, index } = optionGroup(button.dataset.optionRemove);
+      options.splice(optionIndex, 1);
+      refreshOptionGroup(category, index);
+    });
     P.querySelectorAll("[data-av]").forEach((el) => el.addEventListener("change", () => { const v = el.dataset.av; menu.categories[el.dataset.c].items[el.dataset.i].available = v === "true" ? true : v === "false" ? false : "limited"; el.closest("details").querySelector(".st-av").className = `st-av st-av--${v === "false" ? "out" : v === "limited" ? "low" : "on"}`; changed(); }));
     P.querySelectorAll("[data-feat]").forEach((el) => el.addEventListener("change", () => { menu.categories[el.dataset.c].items[el.dataset.i].featured = el.checked; changed(); }));
     P.querySelectorAll("[data-al]").forEach((el) => el.addEventListener("change", () => { const it = menu.categories[el.dataset.c].items[el.dataset.i]; const s = new Set(it.allergens || []); el.checked ? s.add(el.dataset.al) : s.delete(el.dataset.al); it.allergens = [...s]; changed(); }));
@@ -217,7 +380,91 @@
     P.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
     P.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t("copied")); } catch {} }));
     P.querySelector("[data-vremove]")?.addEventListener("click", () => { menu.video = { src: "", poster: "", title: "" }; changed(); render(); });
-    P.querySelector("[data-qrdl]")?.addEventListener("click", downloadQr);
+    P.querySelector("[data-history]")?.addEventListener("click", () => loadHistory());
+    P.querySelector("[data-publish]")?.addEventListener("click", async (event) => {
+      if (dirty) return toast(publishing().save);
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const { menu: published } = await req(`/dashboard/${encodeURIComponent(menu.id)}/publish`, { method: "POST" });
+        menu = fromServer(published);
+        render();
+        toast(publishing().published);
+      } catch {
+        toast(publishing().failed);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  async function loadHistory(before) {
+    const panel = $("publicationHistory");
+    const [title, preview, restore, current, empty, confirmation, restored, more] = historyCopy[S.lang] || historyCopy.en;
+    const [publishLabel, previewing, system, member, admin, legacy] = historyPublish[S.lang] || historyPublish.en;
+    const actor = { system, customer: member, admin, "legacy-token": legacy };
+    const path = `/dashboard/${encodeURIComponent(menu.id)}/revisions`;
+    const mayPublish = ["owner", "manager"].includes(role);
+    try {
+      const { revisions, nextBefore } = await req(path + (before ? `?before=${before}` : ""));
+      if (!panel.isConnected) return;
+      panel.innerHTML = revisions.length ? `<ul class="st-menus">${revisions.map((version) => `<li>
+        <span><b>#${esc(version.revision)}</b> <small>${esc(new Date(version.publishedAt).toLocaleString(S.lang))} ·
+          ${esc(version.actorName || actor[version.actorType] || system)}</small></span>
+        <button type="button" class="am-btn am-btn--sm" data-history-preview="${esc(version.revision)}">${preview}</button>
+        ${mayPublish ? `<button type="button" class="am-btn am-btn--ghost am-btn--sm" data-history-preview="${esc(version.revision)}" data-prepare-restore>${restore}</button>` : ""}
+      </li>`).join("")}</ul>` : `<p>${empty}</p>`;
+      panel.insertAdjacentHTML("beforeend", `<div data-history-selection></div>${nextBefore ? `<button type="button" class="am-btn am-btn--sm" data-history-more>${more}</button>` : ""}`);
+      panel.querySelector("[data-history-more]")?.addEventListener("click", () => loadHistory(nextBefore));
+      const selection = panel.querySelector("[data-history-selection]");
+      for (const button of panel.querySelectorAll("[data-history-preview]")) {
+        button.onclick = async () => {
+          const version = Number(button.dataset.historyPreview);
+          const expectedRevision = menu.revision;
+          button.disabled = true;
+          try {
+            const result = await req(`${path}/${version}`);
+            if (!panel.isConnected) return;
+            historicalMenu = fromServer(result.menu);
+            loadFrame();
+            selection.innerHTML = `<p>${previewing} #${version}</p>
+              <button type="button" class="am-btn am-btn--sm" data-history-current>${current}</button>
+              ${mayPublish && button.hasAttribute("data-prepare-restore") ? `<button type="button" class="am-btn am-btn--brand" data-history-publish>${publishLabel}</button>` : ""}`;
+            selection.querySelector("[data-history-current]").onclick = () => {
+              historicalMenu = null;
+              selection.replaceChildren();
+              loadFrame();
+            };
+            const publishButton = selection.querySelector("[data-history-publish]");
+            if (publishButton) publishButton.onclick = async () => {
+              if (dirty || $("save").disabled) return toast(publishing().save);
+              if (!confirm(confirmation)) return;
+              publishButton.disabled = true;
+              try {
+                const response = await req(`${path}/${version}`, {
+                  method: "POST", body: JSON.stringify({ expectedRevision, publish: true }),
+                });
+                menu = fromServer(response.menu);
+                historicalMenu = null;
+                loadFrame();
+                render();
+                loadHistory();
+                toast(restored);
+              } catch (error) {
+                toast(error.message);
+              } finally {
+                publishButton.disabled = false;
+              }
+            };
+          } catch (error) {
+            toast(error.message);
+          } finally {
+            button.disabled = false;
+          }
+        };
+      }
+    } catch (error) {
+      panel.textContent = `${title} · ${error.message}`;
+    }
   }
   async function loadTeam() {
     if (DEMO) { const l = $("teamList"); if (l) l.innerHTML = `<li><span><b>demo@auramenu.space</b><small>${t("rOwner")}</small></span></li>`; return; }
@@ -244,26 +491,20 @@
     draw();
   }
   function drawQr() {
-    const draw = () => { const box = $("qrBox"); if (!box) return; box.innerHTML = ""; new window.QRCode(box, { text: `https://auramenu.space/${menu.slug || ""}`, width: 220, height: 220, colorDark: "#24191E", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.H }); };
-    if (window.QRCode) draw(); else { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"; s.onload = draw; document.head.append(s); }
+    window.AuraMenuStudioQr.mount($("studioQr"), {
+      lang: S.lang, menuUrl: new URL(`/${encodeURIComponent(menu.slug || "")}`, publicBase),
+      name: menu.slug || "auramenu", published: DEMO ||
+        (Boolean(menu.slug) && menu.status === "approved" && menu.paymentStatus === "paid" && (!menu.billing || menu.billing.active)),
+    });
   }
-  function downloadQr() {
-    const src = $("qrBox")?.querySelector("canvas"); if (!src) return;
-    const c = document.createElement("canvas"); c.width = 900; c.height = 1100; const x = c.getContext("2d");
-    x.fillStyle = "#F8EFE2"; x.fillRect(0, 0, 900, 1100); x.fillStyle = "#6E2037"; x.beginPath(); x.roundRect(60, 60, 780, 980, 60); x.fill();
-    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(150, 250, 600, 600, 30); x.fill(); x.drawImage(src, 180, 280, 540, 540);
-    x.fillStyle = "#F8EFE2"; x.textAlign = "center"; x.font = "800 54px 'Baloo 2', sans-serif"; x.fillText(menu.businessName || "AuraMenu", 450, 175);
-    x.fillStyle = "#F5BD43"; x.font = "700 34px Inter, sans-serif"; x.fillText(`auramenu.space/${menu.slug || ""}`, 450, 940);
-    const a = document.createElement("a"); a.download = `${menu.slug || "auramenu"}-qr.png`; a.href = c.toDataURL("image/png"); a.click();
-  }
-  function go(name) { tab = name; render(); document.body.classList.remove("is-nav"); $("panel").scrollTop = 0; window.scrollTo({ top: 0 }); }
+  function go(name) { if (historicalMenu) { historicalMenu = null; loadFrame(); } tab = name; render(); document.body.classList.remove("is-nav"); $("panel").scrollTop = 0; window.scrollTo({ top: 0 }); }
   function toast(m) { const el = $("toast"); el.textContent = m; el.classList.add("is-on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("is-on"), 2600); }
 
   async function save() {
     if (DEMO) { try { localStorage.setItem("am2-studio-demo", JSON.stringify(menu)); } catch {} dirty = false; $("save").classList.remove("is-dirty"); return toast(t("savedDemo"), window.AuraMascot?.set(document.querySelector(".st-mascot"), "celebrate", 2600)); }
     if (!canEdit) return toast(t("locked"));
     $("save").disabled = true;
-    try { const d = await req(`/dashboard/${encodeURIComponent(menu.id)}`, { method: "PATCH", body: JSON.stringify(toServer(menu)) }); if (d.menu) menu = fromServer({ ...toServer(menu), ...d.menu }); dirty = false; $("save").classList.remove("is-dirty"); toast(t("saved")); window.AuraMascot?.set(document.querySelector(".st-mascot"), "celebrate", 2600); }
+    try { const d = await req(`/dashboard/${encodeURIComponent(menu.id)}`, { method: "PATCH", body: JSON.stringify({ ...toServer(menu), expectedRevision: menu.revision }) }); if (d.menu) menu = fromServer({ ...toServer(menu), ...d.menu }); dirty = false; $("save").classList.remove("is-dirty"); toast(t("saved")); window.AuraMascot?.set(document.querySelector(".st-mascot"), "celebrate", 2600); }
     catch (e) { toast(t("errSave") + e.message); } finally { $("save").disabled = false; }
   }
 
@@ -272,7 +513,7 @@
     if (!byId[menu.templateId]) menu.legacyTemplate = menu.templateId;
     loadFrame(); render();
   }
-  S.init(copy); S.onLang(() => { if (menu) { render(); push(); } });
+  S.init(copy); S.onLang(() => { if (menu) { if (historicalMenu) { historicalMenu = null; loadFrame(); } render(); push(); } });
   document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
   $("save").onclick = save;
   $("burger").onclick = () => document.body.classList.toggle("is-nav");

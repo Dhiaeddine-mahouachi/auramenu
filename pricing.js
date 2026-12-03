@@ -1,6 +1,6 @@
 (() => {
   const config = window.AURA_MENU_CONFIG || {};
-  let selfBuildPriceTry = Number(config.selfBuildPrice) || 399;
+  let selfBuildPriceTry = Number(config.selfBuildPrice) || 0;
 
   const COUNTRY_CACHE_KEY = "auramenuVisitorCountry";
   const COUNTRY_CACHE_MS = 24 * 60 * 60 * 1000;
