@@ -30,6 +30,7 @@ try {
       return route.fulfill({ json: { url: "https://wa.me/905555555555?text=fixture" } });
     }
     if (url.pathname === "/api/auramenu/account/session") return route.fulfill({ json: { user: { emailVerified: true } } });
+    if (url.pathname === "/api/auramenu/account/menus") return route.fulfill({ json: { menus: [menu] } });
     if (url.pathname === dashboard && req.method() === "PATCH") {
       menu.categories = req.postDataJSON().categories;
       return route.fulfill({ json: { menu } });

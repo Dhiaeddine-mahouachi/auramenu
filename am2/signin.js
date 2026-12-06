@@ -59,6 +59,7 @@
       clearLink();
       msg(t("verifyInvalid"));
       if ($("normalLogin")) $("normalLogin").hidden = false;
+      initLogin();
       return;
     }
     const button = $("verifyEmail");

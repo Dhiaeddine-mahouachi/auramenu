@@ -26,8 +26,9 @@ try {
     if (url.pathname === "/api/auramenu/account/session") {
       return route.fulfill({ json: { user: { emailVerified: true } } });
     }
+    if (url.pathname === "/api/auramenu/account/menus") return route.fulfill({ json: { menus: [menu] } });
     if (url.pathname === `/api/auramenu/dashboard/${id}/claim`) {
-      assert.equal(route.request().postDataJSON().existingToken, "a".repeat(64));
+      assert.equal(route.request().postDataJSON().existingToken, "", "cached token must not be used across accounts");
       return route.fulfill({ json: { menu } });
     }
     if (url.pathname === `/api/auramenu/dashboard/${id}`) {
@@ -114,7 +115,7 @@ try {
   }
   await assertExport("[data-svg]", "svg");
   await assertExport("[data-png]", "png");
-  console.log("PASS earlier builder token, payment gate, publication, private preview and restoration");
+  console.log("PASS account-scoped menu access, payment gate, publication, private preview and restoration");
 } finally {
   await browser.close();
 }

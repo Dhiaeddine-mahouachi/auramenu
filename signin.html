@@ -34,7 +34,7 @@
         <div id="normalLogin"><button class="am-btn am-btn--ghost" type="button" id="auraConnect" style="width:100%"><span data-i18n="connect">AuraDigital hesabınla giriş yap</span> <span class="am-arrow">→</span></button>
         <p class="am-auth-note" data-i18n="connectNote">Google veya AuraDigital hesabınla giriş yap.</p>
         <div class="am-auth-or"><span data-i18n="emailOr">veya e-posta ile</span></div>
-        <form id="loginForm">
+        <form id="loginForm" method="post" action="/api/auramenu/auth/login">
           <label class="am-field"><span data-i18n="email">E-posta</span><input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254"></label>
           <label class="am-field"><span data-i18n="password">Şifre</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
           <div class="am-auth-row"><a id="forgotPassword" href="https://auradigitalworks.com/hub/forgot" data-i18n="forgot">Şifremi unuttum</a></div>
@@ -54,6 +54,6 @@
   <script src="am2/site.js?v=7"></script>
   <script src="am2/mascot.js?v=7"></script>
   <script src="edge-runtime.js"></script>
-  <script src="am2/signin.js?v=11"></script>
+  <script src="am2/signin.js?v=12"></script>
 </body>
 </html>
