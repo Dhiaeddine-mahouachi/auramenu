@@ -54,7 +54,7 @@
     "reviews": false,
     "socialsInHero": true,
     "secondary": "#A64C65",
-    "play": false
+    "play": true
   },
   "categories": [
     {
@@ -502,7 +502,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/coca-cola.webp"
         },
         {
           "name": "Fanta",
@@ -514,7 +515,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/fanta.webp"
         },
         {
           "name": "Sprite",
@@ -526,7 +528,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/sprite.webp"
         },
         {
           "name": "Red Bull",
@@ -538,7 +541,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/red-bull.webp"
         },
         {
           "name": "Su",
@@ -550,7 +554,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/water.webp"
         },
         {
           "name": "Soda",
@@ -562,7 +567,8 @@
             }
           },
           "price": "",
-          "available": true
+          "available": true,
+          "imageUrl": "/media/karaktime/mineral-water.webp"
         }
       ]
     }

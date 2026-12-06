@@ -408,7 +408,7 @@ h1,h2,h3{margin:0;font-family:var(--f-display);line-height:1.02;letter-spacing:-
 .d-kor .am-hero--cover::after{background:linear-gradient(180deg,rgba(20,11,8,.2),rgba(20,11,8,.95)),radial-gradient(circle at 50% 110%,rgba(255,122,47,.45),transparent 60%)}
 .d-kor .am-title{color:#FFB070;text-shadow:0 0 30px rgba(255,122,47,.6)}
 .am-embers{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.d-kor .am-item{background:linear-gradient(180deg,var(--surface),#1a0e0a);border-color:#3d2419}
+[data-mode="dark"] .d-kor .am-item{background:linear-gradient(180deg,var(--surface),#1a0e0a);border-color:#3d2419}
 .d-kor .am-item:hover{box-shadow:0 0 0 1px #ff7a2f88,0 20px 40px -20px #ff7a2f}
 /* Premium: Lumière */
 .d-lumiere .am-title{font-weight:300;letter-spacing:-.05em}
