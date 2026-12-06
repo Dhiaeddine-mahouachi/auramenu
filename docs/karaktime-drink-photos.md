@@ -9,4 +9,4 @@ The six cold-drink images represent the named products. They are separate from t
 ## Representative dish photos
 
 - Karak Time Special uses [Delicious Assorted Fried Appetizers on a Platter](https://www.pexels.com/photo/delicious-assorted-fried-appetizers-on-a-platter-29905245/) by khezez. Cropped and resized under the [Pexels license](https://www.pexels.com/license/).
-- The Beef Maqluba card uses [Syrian eggplant and meat maqluba](https://commons.wikimedia.org/wiki/File:%D9%85%D9%82%D9%84%D9%88%D8%A8%D8%A9_%D8%B3%D9%88%D8%B1%D9%8A%D8%A9.jpg) by SanBonne (ساندرا). The source identifies meat without specifying the type. The cropped and resized asset is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- The Beef Maqluba card uses an AI-generated representative dish image supplied by AuraDigital, not a photograph of the restaurant's actual serving.
