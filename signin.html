@@ -31,8 +31,18 @@
         <h1 data-i18n="title">Tekrar hoş geldin.</h1>
         <p class="am-auth-sub" data-i18n="sub">Menünü yönetmek için giriş yap.</p>
         <button class="am-btn am-btn--brand" type="button" id="verifyEmail" data-i18n="verifyAction" style="width:100%" hidden disabled>Verify email</button>
-        <button class="am-btn am-btn--brand" type="button" id="auraConnect" style="width:100%"><span data-i18n="connect">AuraDigital hesabınla giriş yap</span> <span class="am-arrow">→</span></button>
-        <p class="am-auth-note" data-i18n="connectNote">Google veya e-posta ile. AuraHub ile aynı hesap. Hesabın yoksa bu adımda oluşturabilirsin.</p>
+        <div id="normalLogin"><button class="am-btn am-btn--ghost" type="button" id="auraConnect" style="width:100%"><span data-i18n="connect">AuraDigital hesabınla giriş yap</span> <span class="am-arrow">→</span></button>
+        <p class="am-auth-note" data-i18n="connectNote">Google veya AuraDigital hesabınla giriş yap.</p>
+        <div class="am-auth-or"><span data-i18n="emailOr">veya e-posta ile</span></div>
+        <form id="loginForm">
+          <label class="am-field"><span data-i18n="email">E-posta</span><input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254"></label>
+          <label class="am-field"><span data-i18n="password">Şifre</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+          <div class="am-auth-row"><a id="forgotPassword" href="https://auradigitalworks.com/hub/forgot" data-i18n="forgot">Şifremi unuttum</a></div>
+          <div id="menuTurnstile" hidden></div>
+          <button class="am-btn am-btn--brand" type="submit" id="loginSubmit" disabled data-i18n="login">Giriş yap</button>
+        </form>
+        <div class="am-verify" id="verifyPending" hidden><p data-i18n="verifyText">E-postanı doğrula.</p><button id="resendVerify" class="am-btn am-btn--ghost am-btn--sm" type="button" data-i18n="resend">Bağlantıyı tekrar gönder</button></div>
+        </div>
         <p class="am-msg" id="msg" role="alert" aria-live="polite"></p>
         <div class="am-auth-or"><span data-i18n="or">veya</span></div>
         <a class="am-btn am-btn--ghost" href="studio.html?demo=1" data-lang-link style="width:100%" data-i18n="demo">Demo Studio'yu dene</a>
@@ -44,6 +54,6 @@
   <script src="am2/site.js?v=7"></script>
   <script src="am2/mascot.js?v=7"></script>
   <script src="edge-runtime.js"></script>
-  <script src="am2/signin.js?v=10"></script>
+  <script src="am2/signin.js?v=11"></script>
 </body>
 </html>

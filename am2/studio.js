@@ -109,17 +109,23 @@
       if (!sess.user?.emailVerified) { location.replace(`/signin.html?lang=${S.lang}&next=${encodeURIComponent("studio.html" + location.search)}`); return; }
       $("hello").textContent = `${t("hello")} ${sess.user.name ? "· " + sess.user.name : ""}`;
     } catch { return showError(t("errLoad")); }
-    let id = params.get("id") || localStorage.getItem("auraMenuLastRequest") || "";
-    if (!id && msess.user) {
-      // Signed in with the AuraDigital account: menus linked to it open on any device.
-      const mine = await fetch("/api/auramenu/account/menus", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : { menus: [] })).catch(() => ({ menus: [] }));
-      if (mine.menus?.length > 1) return showMyMenus(mine.menus);
-      if (mine.menus?.length === 1) id = mine.menus[0].id;
-    }
+    // Use the current account's authoritative menu list, never another
+    // restaurant left in localStorage from a previous account.
+    let mine;
+    try {
+      const response = await fetch("/api/auramenu/account/menus", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw Error("Menus");
+      mine = await response.json();
+    } catch { return showError(t("errLoad")); }
+    const menus = Array.isArray(mine.menus) ? mine.menus : [];
+    const requested = params.get("id");
+    let id = requested && menus.some(m => m.id === requested) ? requested : "";
+    if (!id && menus.length > 1) return showMyMenus(menus);
+    if (!id && menus.length === 1) id = menus[0].id;
     if (!id) return showNoMenu();
     try {
       const key = `auraMenuDashboardToken:${id}`;
-      const c = await req(`/dashboard/${encodeURIComponent(id)}/claim`, { method: "POST", body: JSON.stringify({ existingToken: localStorage.getItem(key) || "" }) }).catch(() => null);
+      const c = await req(`/dashboard/${encodeURIComponent(id)}/claim`, { method: "POST", body: JSON.stringify({ existingToken: "" }) }).catch(() => null);
       if (c?.token) { token = c.token; localStorage.setItem(key, token); }
       const data = await req(`/dashboard/${encodeURIComponent(id)}`);
       menu = fromServer(data.menu || data); localStorage.setItem("auraMenuLastRequest", id);
