@@ -25,6 +25,16 @@ try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('https://open.er-api.com/**', route => route.fulfill({ json: {} }));
+    if (process.env.SCREENSHOTS && viewport.width === 1440) {
+      const desktopUrl = new URL(url);
+      desktopUrl.searchParams.set('lang', 'en');
+      await page.goto(desktopUrl.href);
+      await page.locator('.d-kor .am-title').waitFor();
+      await page.locator('.am-logo-img').evaluate(img => img.decode());
+      await page.locator('.am-hero-img img').evaluate(img => img.decode());
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({path: `${process.env.SCREENSHOTS}/Karak-Time-Desktop.png`});
+    }
     await page.goto(url.href);
     await page.locator('.d-kor .am-item').first().waitFor();
     assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
@@ -55,13 +65,6 @@ try {
       assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
       assert.deepEqual(await page.locator('.am-cat h2').allTextContents(), menu.categories.map(category => category.translations.name[lang]));
       assert.deepEqual(await page.locator('.am-item-name').allTextContents(), products.map(product => product.translations.name[lang]));
-      if (process.env.SCREENSHOTS && viewport.width === 1440 && lang === 'en') {
-        await page.reload();
-        await page.locator(".am-title").waitFor();
-        await page.locator('[data-lang="en"]').click();
-        await page.locator('.am-hero-img img').evaluate(img => img.decode());
-        await page.screenshot({path: `${process.env.SCREENSHOTS}/Karak-Time-Desktop.png`});
-      }
     }
     await page.locator('.am-item-hit').first().click();
     await page.locator('.am-sheet h2').waitFor();
