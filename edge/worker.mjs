@@ -56,6 +56,11 @@ function failure(request, status, title) {
 
 async function route(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === 'www.auramenu.space' && /^\/(?:login|signin|studio)(?:\.html|\/)?$/.test(url.pathname) &&
+        ['GET', 'HEAD'].includes(request.method)) {
+      url.hostname = 'auramenu.space';
+      return Response.redirect(url, 302);
+    }
     if (url.pathname === '/edge-runtime.js') {
       return new Response(`window.AURAMENU_ACCOUNTS_ORIGIN = ${JSON.stringify(env.ACCOUNTS_ORIGIN)};\n`, {
         headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },

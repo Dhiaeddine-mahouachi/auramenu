@@ -1,183 +1,340 @@
-/* AuraMenu sign-in: the AuraDigital account (one-time code + PKCE). auramenu.space keeps its own session cookie. */
+/* AuraMenu authentication UI over the existing AuraDigital identity service. */
 (function () {
   "use strict";
-  const S = window.AuraSite, $ = (id) => document.getElementById(id);
-  const copy = {
-    tr: { connect: "AuraDigital hesabınla giriş yap", connectNote: "Google veya e-posta ile. AuraHub ile aynı hesap. Hesabın yoksa bu adımda oluşturabilirsin.", legacy: "ya da eski AuraMenu hesabınla", errVerify: "Önce AuraDigital e-posta adresini doğrula, sonra tekrar dene.", errExpired: "Giriş bağlantısının süresi doldu. Lütfen tekrar dene.", title: "AuraMenu · Giriş", artA: "Selam şef!", artB: "Menün seni bekliyor.", artP: "Fiyatları güncelle, ürünü tükendi yap, tasarımı değiştir. Hepsi tek yerden.", kicker: "AuraMenu Studio", titleH: "Tekrar hoş geldin.", sub: "Menünü yönetmek için giriş yap.", email: "E-posta", password: "Şifre", show: "Göster", hide: "Gizle", remember: "Beni hatırla", forgot: "Şifremi unuttum", login: "Giriş yap", or: "veya", demo: "Demo Studio'yu dene", new: "Henüz menün yok mu?", create: "Menünü oluştur", verifyText: "E-postana gönderdiğimiz doğrulama bağlantısına tıkla, sonra tekrar dene.", resend: "Bağlantıyı tekrar gönder", sent: "Doğrulama bağlantısı gönderildi.", errEmpty: "E-posta ve şifreni gir.", errBad: "E-posta veya şifre hatalı.", errDown: "Hesap servisine şu an ulaşılamıyor. Biraz sonra tekrar dene.", busy: "Giriş yapılıyor…" },
-    en: { connect: "Continue with your AuraDigital account", connectNote: "Google or email. The same account as AuraHub. No account yet? You can create one in this step.", legacy: "or with an older AuraMenu account", errVerify: "Verify your AuraDigital email first, then try again.", errExpired: "The sign-in link expired. Please try again.", title: "AuraMenu · Log in", artA: "Hey, chef!", artB: "Your menu is waiting.", artP: "Update prices, mark dishes sold out, switch designs. All in one place.", kicker: "AuraMenu Studio", titleH: "Welcome back.", sub: "Log in to manage your menu.", email: "Email", password: "Password", show: "Show", hide: "Hide", remember: "Remember me", forgot: "Forgot password", login: "Log in", or: "or", demo: "Try the demo Studio", new: "No menu yet?", create: "Create your menu", verifyText: "Click the verification link we emailed you, then try again.", resend: "Resend link", sent: "Verification link sent.", errEmpty: "Enter your email and password.", errBad: "Wrong email or password.", errDown: "The account service is unavailable right now. Please try again shortly.", busy: "Logging in…" },
-    ar: { connect: "المتابعة بحساب AuraDigital", connectNote: "عبر Google أو البريد. نفس حساب AuraHub. ليس لديك حساب؟ يمكنك إنشاؤه في هذه الخطوة.", legacy: "أو بحساب AuraMenu القديم", errVerify: "أكّد بريد AuraDigital أولاً ثم حاول مجدداً.", errExpired: "انتهت صلاحية رابط الدخول. حاول مجدداً.", title: "AuraMenu · تسجيل الدخول", artA: "أهلاً يا شيف!", artB: "قائمتك بانتظارك.", artP: "حدّث الأسعار، علّم الأطباق النافدة، غيّر التصميم. كل ذلك من مكان واحد.", kicker: "استوديو AuraMenu", titleH: "مرحباً بعودتك.", sub: "سجّل الدخول لإدارة قائمتك.", email: "البريد الإلكتروني", password: "كلمة المرور", show: "إظهار", hide: "إخفاء", remember: "تذكرني", forgot: "نسيت كلمة المرور", login: "تسجيل الدخول", or: "أو", demo: "جرّب الاستوديو التجريبي", new: "ليس لديك قائمة؟", create: "أنشئ قائمتك", verifyText: "اضغط رابط التحقق الذي أرسلناه إلى بريدك ثم حاول مجدداً.", resend: "إعادة إرسال الرابط", sent: "تم إرسال رابط التحقق.", errEmpty: "أدخل بريدك وكلمة المرور.", errBad: "البريد أو كلمة المرور غير صحيحة.", errDown: "خدمة الحسابات غير متاحة الآن. حاول بعد قليل.", busy: "جارٍ تسجيل الدخول…" },
-  };
-  const verificationCopy = {
-    tr: { verifyAction: "E-postayı doğrula", verifyTitle: "E-posta adresini doğrula.", verifySubtitle: "AuraDigital hesabını doğrulamak için aşağıdaki düğmeye bas.", verifyBusy: "E-posta doğrulanıyor…", verifyDone: "E-posta doğrulandı. Şimdi giriş yapabilirsin.", verifyInvalid: "Doğrulama bağlantısı geçersiz, kullanılmış veya süresi dolmuş. Yeni bir bağlantı iste." },
-    en: { verifyAction: "Verify email", verifyTitle: "Verify your email.", verifySubtitle: "Confirm this address for your AuraDigital account.", verifyBusy: "Verifying your email…", verifyDone: "Email verified. You can sign in now.", verifyInvalid: "This verification link is invalid, used, or expired. Request a new link." },
-    ar: { verifyAction: "تأكيد البريد الإلكتروني", verifyTitle: "أكّد بريدك الإلكتروني.", verifySubtitle: "أكّد هذا العنوان لحساب AuraDigital.", verifyBusy: "جارٍ تأكيد البريد الإلكتروني…", verifyDone: "تم تأكيد البريد الإلكتروني. يمكنك تسجيل الدخول الآن.", verifyInvalid: "رابط التأكيد غير صالح أو استُخدم أو انتهت صلاحيته. اطلب رابطًا جديدًا." },
-  };
-  const query = new URLSearchParams(location.search);
-  const verification = query.get("mode") === "verify";
-  const emailCopy = {
-    en: { emailOr: "or with email", human: "Please complete the human verification.", rate: "Too many attempts. Please try again shortly.", connect: "Continue with Google or AuraDigital", connectNote: "Use the same account as AuraHub." },
-    tr: { emailOr: "veya e-posta ile", human: "Lütfen insan doğrulamasını tamamla.", rate: "Çok fazla deneme. Biraz sonra tekrar dene.", connect: "Google veya AuraDigital ile devam et", connectNote: "AuraHub ile aynı hesabı kullan." },
-    ar: { emailOr: "أو بالبريد الإلكتروني", human: "يرجى إكمال التحقق البشري.", rate: "محاولات كثيرة. حاول مجدداً بعد قليل.", connect: "المتابعة مع Google أو AuraDigital", connectNote: "استخدم الحساب نفسه في AuraHub." }
-  };
-  for (const l in copy) {
-    Object.assign(copy[l], verificationCopy[l], emailCopy[l]);
-    if (verification) {
-      copy[l].titleH = copy[l].verifyTitle;
-      copy[l].sub = copy[l].verifySubtitle;
-    }
-    copy[l].title_ = copy[l].title;
+
+  const site = window.AuraSite;
+  const $ = id => document.getElementById(id);
+  const page = new URL(location.href);
+  const fragment = new URLSearchParams(page.hash.slice(1));
+  const requestedMode = page.searchParams.get("mode");
+  const mode = ["register", "forgot", "reset", "verify"].includes(requestedMode) ? requestedMode : "login";
+  const login = mode === "login", register = mode === "register", forgot = mode === "forgot";
+  const reset = mode === "reset", verify = mode === "verify";
+  const fromHub = page.searchParams.get("from") === "hub";
+  const token = fragment.get("token") || "";
+  const notice = page.searchParams.get("notice");
+  const form = $("loginForm"), submit = $("loginSubmit"), google = $("auraConnect");
+  const password = $("loginPassword"), confirmation = $("confirmPassword"), terms = $("acceptTerms");
+  const widget = $("menuTurnstile"), retry = $("retryAuth");
+  const accountsOrigin = window.AURAMENU_ACCOUNTS_ORIGIN || "https://auradigitalworks.com";
+  const authPath = "/api/auramenu/auth/";
+  let capabilities, widgetId, challengeToken = "", busy = false, widgetFailed = false;
+  let currentMessage = "", messageOk = false;
+
+  if (page.hash || fromHub || page.searchParams.has("notice")) {
+    page.hash = "";
+    page.searchParams.delete("from");
+    page.searchParams.delete("notice");
+    history.replaceState(null, "", page.pathname + page.search);
   }
-  document.querySelector('[data-i18n="title"]').dataset.i18n = "titleH";
-  S.init(copy);
-  const t = (k) => copy[S.lang][k] || copy.en[k];
-  const msg = (m, ok) => { $("msg").textContent = m || ""; $("msg").classList.toggle("is-ok", !!ok); };
-  const next = () => { const n = new URLSearchParams(location.search).get("next"); return n && /^studio\.html(\?[^#\r\n]*)?$/i.test(n) && n.length <= 2048 ? n : `studio.html?lang=${S.lang}`; };
-  // AuraDigital account: one-time code + PKCE; auramenu.space keeps its own session cookie.
-  const ACCOUNTS = window.AURAMENU_ACCOUNTS_ORIGIN || "https://auradigitalworks.com";
-  const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const rand = (n) => b64(crypto.getRandomValues(new Uint8Array(n)));
-  const connect = async () => {
-    $("auraConnect").disabled = true;
+  const copy = window.AuraMenuAuthCopy;
+  const titles = { register: "register", forgot: "forgotTitle", reset: "resetTitle", verify: "verifyTitle" };
+  const subtitles = { register: "registerSub", forgot: "forgotSub", reset: "resetSub", verify: "verifySubtitle" };
+  const actions = { register: "register", forgot: "sendReset", reset: "savePassword" };
+  for (const dictionary of Object.values(copy)) {
+    dictionary.heading = dictionary[titles[mode] || "titleH"];
+    dictionary.subtitle = dictionary[subtitles[mode] || "sub"];
+    dictionary.submit = dictionary[actions[mode] || "login"];
+    dictionary.title = "AuraMenu · " + dictionary.heading;
+  }
+  document.querySelector("h1").dataset.i18n = "heading";
+  document.querySelector(".am-auth-sub").dataset.i18n = "subtitle";
+  $("changeMode").href = login ? "/signin.html?mode=register" : "/signin.html";
+  $("changeMode").dataset.i18n = login ? "register" : "login";
+  const field = (id, input, visible) => {
+    $(id).hidden = !visible;
+    input.disabled = !visible;
+    input.required = visible;
+  };
+  field("nameField", $("fullName"), register);
+  field("emailField", $("loginEmail"), !reset && !verify);
+  field("passwordField", password, login || register || reset);
+  field("confirmField", confirmation, register || reset);
+  field("termsField", terms, login || register);
+  terms.required = register;
+  if (!login) password.autocomplete = "new-password";
+  $("loginOptions").hidden = !login;
+  $("authDemo").hidden = $("demoDivider").hidden = !login;
+  $("emailDivider").hidden = true;
+  google.hidden = !login && !register;
+  $("verifyEmail").hidden = !verify;
+  form.hidden = verify;
+  site.init(copy);
+
+  function message(key, ok = false) {
+    currentMessage = key;
+    messageOk = ok;
+    $("msg").textContent = site.t(key);
+    $("msg").classList.toggle("is-ok", ok);
+  }
+
+  function updateControls() {
+    submit.disabled = busy || (!reset && (!capabilities || widgetFailed || (Boolean(capabilities.turnstile) && !challengeToken)));
+    google.disabled = busy || !capabilities?.google;
+  }
+
+  site.onLang(() => {
+    message(currentMessage, messageOk);
+    $("showPass").textContent = site.t(password.type === "password" ? "show" : "hide");
+  });
+  $("showPass").onclick = () => {
+    password.type = password.type === "password" ? "text" : "password";
+    $("showPass").textContent = site.t(password.type === "password" ? "show" : "hide");
+  };
+
+  const request = async (path, body, timeout = 12000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
-    const verifier = rand(32), state = rand(18);
-    const challenge = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
-    sessionStorage.setItem("auramenuConnect", JSON.stringify({ verifier, state, next: next(), at: Date.now() }));
-    location.assign(`${ACCOUNTS}/api/auramenu/connect?${new URLSearchParams({ challenge, state })}`);
-    } catch { $("auraConnect").disabled = false; msg(t("errDown")); }
+      return await fetch(path, {
+        cache: "no-store", credentials: "same-origin", signal: controller.signal,
+        ...(body === undefined ? {} : {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        }),
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   };
-  $("auraConnect").onclick = connect;
-  const handoff = new URLSearchParams(location.hash.slice(1));
-  if (verification) {
-    if ($("normalLogin")) $("normalLogin").hidden = true;
-    const token = handoff.get("token");
-    const clearLink = () => {
-      const url = new URL(location.href);
-      url.searchParams.delete("mode");
-      history.replaceState(null, "", url.pathname + url.search);
-    };
-    if (!/^[a-f0-9]{64}$/.test(token || "")) {
-      clearLink();
-      msg(t("verifyInvalid"));
-      if ($("normalLogin")) $("normalLogin").hidden = false;
-      initLogin();
-      return;
+
+  function studioPath(destination) {
+    const target = new URL("/studio.html", page.origin);
+    target.searchParams.set("lang", site.lang);
+    if (destination && /^\/?studio\.html(?:\?[^#\r\n]*)?$/.test(destination) && destination.length <= 2048) {
+      const options = new URL(destination, page.origin).searchParams;
+      const id = options.get("id");
+      if (id && /^[a-z0-9-]{1,80}$/i.test(id)) target.searchParams.set("id", id);
     }
-    const button = $("verifyEmail");
-    button.hidden = false;
-    button.disabled = false;
-    $("auraConnect").hidden = true;
-    button.onclick = async () => {
-      button.disabled = true;
-      msg(t("verifyBusy"));
-      try {
-        const response = await fetch("/api/auramenu/auth/verify", {
-          method: "POST", cache: "no-store", credentials: "same-origin",
-          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
-        });
-        if (!response.ok && response.status !== 400) {
-          msg(t("errDown"));
-          button.disabled = false;
-          return;
-        }
-        clearLink();
-        msg(t(response.ok ? "verifyDone" : "verifyInvalid"), response.ok);
-        button.hidden = true;
-        $("auraConnect").hidden = false;
-        if ($("normalLogin")) $("normalLogin").hidden = false;
-        initLogin();
-      } catch {
-        msg(t("errDown"));
-        button.disabled = false;
-      }
-    };
-  } else if (handoff.get("state")) {
-    initLogin();
-    history.replaceState(null, "", location.pathname + location.search);
-    let saved = null; try { saved = JSON.parse(sessionStorage.getItem("auramenuConnect") || "null"); sessionStorage.removeItem("auramenuConnect"); } catch {}
-    if (!saved || saved.state !== handoff.get("state") || Date.now() - saved.at > 10 * 60 * 1000) msg(t("errExpired"));
-    else if (handoff.get("error") === "verify") msg(t("errVerify"));
-    else if (handoff.get("code")) {
-      msg(t("busy"), true);
-      fetch("/api/auramenu/connect/exchange", { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: handoff.get("code"), verifier: saved.verifier }) })
-        .then((r) => (r.ok ? location.replace(saved.next) : msg(t("errExpired")))).catch(() => msg(t("errDown")));
-    }
-  } else if (query.get("from") === "hub") {
-    // Always establish a fresh session from the signed-in Hub identity, even
-    // when a different AuraMenu account was used on this device previously.
-    const url = new URL(location.href);
-    url.searchParams.delete("from");
-    history.replaceState(null, "", url.pathname + url.search);
-    initLogin();
-    msg(t("busy"), true);
-    void connect();
-  } else {
-    initLogin();
-    fetch("/api/auramenu/account/session", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(8000) })
-      .then(r => r.ok ? r.json() : null).then(d => { if (d?.user?.emailVerified) location.replace(next()); else if (d?.user) showPending(); }).catch(() => {});
+    return target.pathname + target.search;
   }
+  const next = () => studioPath(page.searchParams.get("next"));
+
+  async function session(destination = next()) {
+    const response = await request("/api/auramenu/account/session", undefined, 8000);
+    if (!response.ok) throw Error("Session unavailable");
+    const { user } = await response.json();
+    if (user?.emailVerified) location.replace(destination);
+    else if (user) showPending();
+    return Boolean(user);
+  }
+
   function showPending() {
-    const pending = $("verifyPending");
-    if (pending) pending.hidden = false;
-    msg(t("errVerify"));
+    $("verifyPending").hidden = false;
+    message("verifyText");
   }
-  function initLogin() {
-    const form = $("loginForm");
-    if (!form || form.dataset.ready) return;
-    form.dataset.ready = "1";
-    const submit = $("loginSubmit"), widget = $("menuTurnstile");
-    let capability, token = "", widgetId;
-    const opts = { cache: "no-store", credentials: "same-origin" };
-    const request = async (path, body) => fetch(path, { ...opts, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-    if ($("forgotPassword")) $("forgotPassword").href = ACCOUNTS + "/hub/forgot";
-    const resetWidget = () => {
-      token = "";
-      if (widgetId !== undefined) { try { window.turnstile.reset(widgetId); } catch {} }
-    };
-    fetch("/api/auramenu/auth/capabilities", { ...opts, signal: AbortSignal.timeout(8000) })
-      .then(r => { if (!r.ok) throw Error("Capabilities"); return r.json(); })
-      .then(d => {
-        capability = d;
-        if (!d.turnstile) { submit.disabled = false; return; }
+
+  async function resend() {
+    const button = $("resendVerify");
+    button.disabled = true;
+    try {
+      const response = await request(authPath + "send-verification", {});
+      message(response.ok ? "sent" : errorKey(response.status), response.ok);
+    } catch {
+      message("errDown");
+    } finally {
+      button.disabled = false;
+    }
+  }
+  $("resendVerify").onclick = resend;
+
+  function errorKey(status) {
+    if (status === 429) return "rate";
+    if (status === 401 && login) return "errBad";
+    if (status === 409 && register) return "conflict";
+    if (status === 400 && reset) return "verifyInvalid";
+    if (status === 400) return "invalid";
+    return "errDown";
+  }
+
+  function widgetError() {
+    challengeToken = "";
+    widgetFailed = true;
+    retry.hidden = false;
+    message("human");
+    updateControls();
+  }
+
+  async function loadCapabilities() {
+    retry.hidden = true;
+    widgetFailed = false;
+    try {
+      const response = await request(authPath + "capabilities", undefined, 8000);
+      if (!response.ok) throw Error("Capabilities unavailable");
+      capabilities = await response.json();
+      if (typeof capabilities.turnstile !== "string") throw Error("Invalid capabilities");
+      if (login || register) {
+        google.hidden = !capabilities.google;
+        $("emailDivider").hidden = !capabilities.google;
+        $("termsField").hidden = login && !capabilities.google;
+      }
+      if (capabilities.turnstile) {
         widget.hidden = false;
-        const mount = () => {
-          try {
-            widgetId = window.turnstile.render(widget, { sitekey: d.turnstile, theme: "auto", callback: value => { token = value; submit.disabled = false; }, "expired-callback": () => { token = ""; submit.disabled = true; }, "error-callback": () => { token = ""; submit.disabled = true; msg(t("human")); } });
-          } catch { msg(t("errDown")); }
-        };
-        if (window.turnstile) mount();
-        else {
-          const script = document.createElement("script");
-          script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-          script.async = true;
-          script.onload = mount;
-          script.onerror = () => msg(t("errDown"));
-          document.head.append(script);
+        if (!window.turnstile) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            const timeout = setTimeout(() => {
+              script.remove();
+              reject(Error("Turnstile unavailable"));
+            }, 10000);
+            script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+            script.async = true;
+            script.onload = () => { clearTimeout(timeout); resolve(); };
+            script.onerror = () => { clearTimeout(timeout); script.remove(); reject(Error("Turnstile unavailable")); };
+            document.head.append(script);
+          });
         }
-      }).catch(() => msg(t("errDown")));
-    form.onsubmit = async event => {
-      event.preventDefault();
-      if (submit.disabled || !capability) return;
-      if (capability.turnstile && !token) { msg(t("human")); return; }
-      submit.disabled = true;
-      msg(t("busy"), true);
-      try {
-        const response = await request("/api/auramenu/auth/login", { email: $("loginEmail").value, password: $("loginPassword").value, turnstileToken: token });
-        if (!response.ok) { msg(t(response.status === 401 ? "errBad" : response.status === 429 ? "rate" : response.status === 400 && capability.turnstile ? "human" : "errDown")); return; }
-        $("loginPassword").value = "";
-        const session = await fetch("/api/auramenu/account/session", { ...opts, signal: AbortSignal.timeout(8000) });
-        if (!session.ok) throw Error("Session");
-        const data = await session.json();
-        if (data.user?.emailVerified) location.replace(next());
-        else if (data.user) showPending();
-        else msg(t("errDown"));
-      } catch { msg(t("errDown")); }
-      finally { resetWidget(); submit.disabled = !!capability.turnstile; }
-    };
-    $("resendVerify").onclick = async () => {
-      const button = $("resendVerify"); button.disabled = true;
-      try { const response = await request("/api/auramenu/auth/send-verification", {}); msg(t(response.ok ? "sent" : "errDown"), response.ok); }
-      catch { msg(t("errDown")); }
-      finally { button.disabled = false; }
-    };
+        window.turnstile.ready(() => {
+          try {
+          if (widgetId !== undefined) window.turnstile.remove(widgetId);
+          widgetId = window.turnstile.render(widget, {
+            sitekey: capabilities.turnstile,
+            theme: "auto",
+            size: "flexible",
+            callback: value => { challengeToken = value; widgetFailed = false; retry.hidden = true; updateControls(); },
+            "expired-callback": () => { challengeToken = ""; updateControls(); },
+            "error-callback": widgetError,
+          });
+          } catch {
+            widgetError();
+          }
+        });
+      }
+    } catch {
+      capabilities = null;
+      message("errDown");
+      retry.hidden = false;
+    }
+    updateControls();
   }
+  retry.onclick = loadCapabilities;
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (register || reset) {
+      if (password.value !== confirmation.value) return message("mismatch");
+      if (password.value.length < 12 || new TextEncoder().encode(password.value).length > 72) return message("weak");
+    }
+    busy = true;
+    updateControls();
+    message("busy", true);
+    let body = { email: $("loginEmail").value, turnstileToken: challengeToken };
+    if (login) Object.assign(body, { password: password.value, remember: $("remember").checked });
+    if (register) Object.assign(body, { name: $("fullName").value, password: password.value, acceptTerms: terms.checked });
+    if (reset) body = { token, password: password.value };
+    const action = forgot ? "forgot-password" : reset ? "reset-password" : mode;
+    try {
+      const response = await request(authPath + action, body);
+      if (!response.ok) return message(errorKey(response.status));
+      password.value = confirmation.value = "";
+      if (forgot) return message("resetSent", true);
+      if (reset) return location.replace(`/signin.html?lang=${site.lang}&notice=reset`);
+      if (!await session()) return message("errDown");
+      if (register && !$("verifyPending").hidden) await resend();
+    } catch {
+      message("errDown");
+    } finally {
+      busy = false;
+      challengeToken = "";
+      if (widgetId !== undefined) {
+        try { window.turnstile.reset(widgetId); } catch { widgetError(); }
+      }
+      updateControls();
+    }
+  };
+
+  function randomUrlSafe(bytes) {
+    return base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
+  }
+
+  function base64Url(bytes) {
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  async function connect(useGoogle) {
+    busy = true;
+    updateControls();
+    message("busy", true);
+    try {
+      const signedOut = await request("/api/auramenu/account/logout", {});
+      if (!signedOut.ok) throw Error("Could not clear the previous session");
+      const verifier = randomUrlSafe(32), state = randomUrlSafe(18);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const handoff = "/api/auramenu/connect?" + new URLSearchParams({ challenge: base64Url(new Uint8Array(digest)), state });
+      sessionStorage.setItem("auramenuConnect", JSON.stringify({ verifier, state, next: next(), at: Date.now() }));
+      const path = useGoogle ? "/api/customer/google/start?" + new URLSearchParams({ acceptTerms: "true", next: handoff }) : handoff;
+      location.assign(accountsOrigin + path);
+    } catch {
+      busy = false;
+      updateControls();
+      message("errDown");
+    }
+  }
+
+  google.onclick = () => {
+    if (!terms.checked) {
+      terms.focus();
+      return message("accept");
+    }
+    void connect(true);
+  };
+
+  async function completeHandoff() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("auramenuConnect") || "null");
+      sessionStorage.removeItem("auramenuConnect");
+      if (!saved || saved.state !== fragment.get("state") || Date.now() - saved.at > 600000 || !fragment.get("code")) {
+        message(fragment.get("error") === "verify" ? "verifyText" : "errExpired");
+        return;
+      }
+      message("busy", true);
+      const response = await request("/api/auramenu/connect/exchange", { code: fragment.get("code"), verifier: saved.verifier });
+      if (!response.ok) return message(response.status === 400 ? "errExpired" : errorKey(response.status));
+      if (!await session(studioPath(saved.next))) message("errDown");
+    } catch {
+      message("errDown");
+    }
+  }
+
+  if (verify || reset) {
+    if (!/^[a-f0-9]{64}$/.test(token)) {
+      form.hidden = $("verifyEmail").hidden = true;
+      message("verifyInvalid");
+    } else if (verify) {
+      const button = $("verifyEmail");
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const result = await request(authPath + "verify", { token });
+          if (!result.ok) {
+            if (result.status === 400) button.hidden = true;
+            message(result.status === 400 ? "verifyInvalid" : errorKey(result.status));
+            return;
+          }
+          button.hidden = true;
+          // Another browser can verify the address, then sign in with the shared credentials.
+          const { currentAccount } = await result.json();
+          if (currentAccount) {
+            await session();
+          } else {
+            location.replace(`/signin.html?lang=${site.lang}&notice=verified&switch=1`);
+          }
+        } catch {
+          message("errDown");
+        } finally {
+          button.disabled = false;
+        }
+      };
+    }
+    updateControls();
+    return;
+  }
+
+  if (notice === "reset") message("resetDone", true);
+  if (notice === "verified") message("verifyDone", true);
+  if (fragment.has("google")) message(fragment.get("google") === "off" ? "googleOff" : "googleFail");
+  void loadCapabilities();
+  if (fragment.has("state")) void completeHandoff();
+  else if (fromHub) void connect(false);
+  else if (login && !page.searchParams.has("switch") && !fragment.has("google")) void session().catch(() => {});
 })();

@@ -176,3 +176,10 @@
 .am-dish-translations .am-field{margin-block:8px}
 
 #studioAuri [hidden]{display:none!important}
+
+.am-auth [hidden]{display:none!important}
+.am-auth .auth-wide{width:100%}
+.am-auth .am-pass input{padding-inline-end:92px}
+.am-auth .auth-terms{margin:14px 0}
+.am-auth #menuTurnstile{margin:12px 0;max-width:100%}
+.am-auth #loginSubmit{margin-top:10px}

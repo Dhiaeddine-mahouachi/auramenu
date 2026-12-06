@@ -59,7 +59,7 @@
     ar: ["انشر هذا الإصدار", "معاينة الإصدار", "النظام", "عضو الفريق", "المسؤول", "رمز الوصول إلى القائمة"],
   };
   let historicalMenu = null;
-  let menu = null, token = "", tab = "overview", dirty = false, frameReady = false, canEdit = true, role = "owner", designTier = null;
+  let menu = null, tab = "overview", dirty = false, frameReady = false, canEdit = true, role = "owner", designTier = null;
   // Tabs each role may open; the server enforces the same rules on save.
   const ROLE_TABS = { owner: null, manager: ["overview", "menu", "design", "info", "media", "qr", "analytics", "team"], editor: ["overview", "menu", "qr"] };
   const allowed = (name) => !ROLE_TABS[role] || ROLE_TABS[role].includes(name);
@@ -95,17 +95,17 @@
       categories: D.sets.grill.map((c) => ({ name: tr(c.name), emoji: c.icon, items: c.items.map((i) => ({ name: tr(i.name), description: tr(i.desc), price: String(i.price), imageUrl: i.img, featured: (i.tags || []).includes("chef"), available: i.available ?? true, allergens: [...(i.allergens || [])], ingredients: tr(i.ingredients), video: "" })) })) };
   }
   async function req(path, opt = {}) {
-    const headers = { "Content-Type": "application/json", ...(token ? { "X-Aura-Menu-Token": token } : {}) };
+    const headers = { "Content-Type": "application/json" };
     const r = await fetch(API + path, { ...opt, headers, credentials: "same-origin" }); const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d;
   }
   async function load() {
     window.AuraMascot?.set(document.querySelector(".st-mascot"), "loading", 1400);
     if (DEMO) { menu = demoMenu(); $("banner").hidden = false; $("banner").textContent = t("demoBanner"); return boot(); }
-    let msess = {};
     try {
-      const mr = await fetch("/api/auramenu/account/session", { cache: "no-store", credentials: "same-origin" }).catch(() => null); msess = mr && mr.ok ? await mr.json().catch(() => ({})) : {};
-      const sess = msess;
+      const response = await fetch("/api/auramenu/account/session", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(8000) });
+      if (!response.ok && response.status !== 401) throw Error("Session unavailable");
+      const sess = response.ok ? await response.json() : {};
       if (!sess.user?.emailVerified) { location.replace(`/signin.html?lang=${S.lang}&next=${encodeURIComponent("studio.html" + location.search)}`); return; }
       $("hello").textContent = `${t("hello")} ${sess.user.name ? "· " + sess.user.name : ""}`;
     } catch { return showError(t("errLoad")); }
@@ -124,11 +124,8 @@
     if (!id && menus.length === 1) id = menus[0].id;
     if (!id) return showNoMenu();
     try {
-      const key = `auraMenuDashboardToken:${id}`;
-      const c = await req(`/dashboard/${encodeURIComponent(id)}/claim`, { method: "POST", body: JSON.stringify({ existingToken: "" }) }).catch(() => null);
-      if (c?.token) { token = c.token; localStorage.setItem(key, token); }
       const data = await req(`/dashboard/${encodeURIComponent(id)}`);
-      menu = fromServer(data.menu || data); localStorage.setItem("auraMenuLastRequest", id);
+      menu = fromServer(data.menu || data);
       role = ["owner", "manager", "editor"].includes((data.menu || data).role) ? (data.menu || data).role : "owner";
       // The plan decides the designs: Standard/Annual → standard, Premium → premium (server enforces the same).
       const da = (data.menu || data).designAccess || {}, hasPremium = Array.isArray(da.premium) && da.premium.length > 0;
@@ -523,7 +520,18 @@
   document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
   $("save").onclick = save;
   $("burger").onclick = () => document.body.classList.toggle("is-nav");
-  $("logout").onclick = async () => { if (!DEMO) { try { await fetch("/api/auramenu/account/logout", { method: "POST", credentials: "same-origin" }); } catch {} } location.href = `/signin.html?lang=${S.lang}`; };
+  $("logout").onclick = async () => {
+    try {
+      if (!DEMO) {
+        const response = await fetch("/api/auramenu/account/logout", { method: "POST", credentials: "same-origin", signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw Error("Sign-out failed");
+      }
+      location.replace(`/signin.html?lang=${S.lang}`);
+    } catch { toast(t("errLoad")); }
+  };
+  window.addEventListener("pageshow", event => {
+    if (!DEMO && event.persisted) location.reload();
+  });
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
   load();

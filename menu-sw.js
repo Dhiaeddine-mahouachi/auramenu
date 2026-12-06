@@ -2,7 +2,7 @@
    Network first, always: guests see the restaurant's latest prices and stock whenever there is signal.
    When the network fails (or a menu request takes too long), the last copy this phone saw is used,
    so a weak café connection still shows the menu. Registered only from public menu pages. */
-const CACHE = "auramenu-offline-v1";
+const CACHE = "auramenu-offline-v2";
 const API_WAIT_MS = 4000;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -16,7 +16,7 @@ self.addEventListener("activate", (event) => {
 const isMenuApi = (url) => url.pathname.startsWith("/api/auramenu/sites/");
 // Only what a public menu needs: the restaurant page itself (auramenu.space/<slug>), the design engine and its files.
 const MENU_FILES = /^\/(menu\.html|menu-v2\.html|menu\.css|menu\.js|template-frame\.css|config\.js|am2\/mark\.svg|menu-v2\/.+|fonts\/v2\/.+|media\/template-photos\/.+)$/;
-const isSlugPage = (url) => /^\/[a-z0-9-]{2,80}\/?$/i.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname);
+const isSlugPage = (url) => !/^\/(?:signin|studio|login|account)\/?$/i.test(url.pathname) && /^\/[a-z0-9-]{2,80}\/?$/i.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname);
 const isMenuFile = (url, request) => isMenuApi(url) || MENU_FILES.test(url.pathname) || (request.mode === "navigate" && isSlugPage(url));
 // Cache key without the cache-busting "_" parameter menu.js adds to API calls.
 const keyFor = (request, url) => {

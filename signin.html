@@ -8,7 +8,7 @@
   <title>AuraMenu · Giriş</title>
   <script>try{var t=localStorage.getItem("auramenu-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="am2/aura-brand.css?v=7">
-  <link rel="stylesheet" href="am2/studio.css?v=10">
+  <link rel="stylesheet" href="am2/studio.css?v=11">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body class="am-auth">
   <main class="am-auth-wrap" id="main">
@@ -23,37 +23,44 @@
     </section>
     <section class="am-auth-panel">
       <div class="am-auth-tools">
-        <div class="am-lang" role="group" aria-label="Language"><button data-lang-btn="tr">TR</button><button data-lang-btn="en">EN</button><button data-lang-btn="ar">AR</button></div>
+        <div class="am-lang" role="group" aria-label="Language"><button data-lang-btn="tr">TR</button><button data-lang-btn="en">EN</button><button data-lang-btn="ar">AR</button><button data-lang-btn="fr">FR</button></div>
         <button class="am-theme-toggle" data-theme-toggle aria-label="Light / dark"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
       </div>
       <div class="am-auth-card">
         <span class="am-eyebrow" data-i18n="kicker">AuraMenu Studio</span>
         <h1 data-i18n="title">Tekrar hoş geldin.</h1>
         <p class="am-auth-sub" data-i18n="sub">Menünü yönetmek için giriş yap.</p>
-        <button class="am-btn am-btn--brand" type="button" id="verifyEmail" data-i18n="verifyAction" style="width:100%" hidden disabled>Verify email</button>
-        <div id="normalLogin"><button class="am-btn am-btn--ghost" type="button" id="auraConnect" style="width:100%"><span data-i18n="connect">AuraDigital hesabınla giriş yap</span> <span class="am-arrow">→</span></button>
-        <p class="am-auth-note" data-i18n="connectNote">Google veya AuraDigital hesabınla giriş yap.</p>
-        <div class="am-auth-or"><span data-i18n="emailOr">veya e-posta ile</span></div>
+        <button class="am-btn am-btn--brand auth-wide" type="button" id="verifyEmail" data-i18n="verifyAction" hidden>Doğrula</button>
+        <button class="am-btn am-btn--ghost auth-wide" type="button" id="auraConnect" data-i18n="google" disabled>Google ile devam et</button>
+        <div class="am-auth-or" id="emailDivider"><span data-i18n="emailOr">veya e-posta ile</span></div>
         <form id="loginForm" method="post" action="/api/auramenu/auth/login">
-          <label class="am-field"><span data-i18n="email">E-posta</span><input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254"></label>
-          <label class="am-field"><span data-i18n="password">Şifre</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
-          <div class="am-auth-row"><a id="forgotPassword" href="https://auradigitalworks.com/hub/forgot" data-i18n="forgot">Şifremi unuttum</a></div>
+          <label class="am-field" id="nameField" hidden><span data-i18n="name">Ad soyad</span><input id="fullName" autocomplete="name" minlength="2" maxlength="100" disabled></label>
+          <label class="am-field" id="emailField"><span data-i18n="email">E-posta</span><input id="loginEmail" type="email" autocomplete="username" required maxlength="254"></label>
+          <label class="am-field" id="passwordField"><span data-i18n="password">Şifre</span><span class="am-pass"><input id="loginPassword" type="password" autocomplete="current-password" required><button type="button" id="showPass" data-i18n="show">Göster</button></span></label>
+          <label class="am-field" id="confirmField" hidden><span data-i18n="confirm">Şifreyi doğrula</span><input id="confirmPassword" type="password" autocomplete="new-password" disabled></label>
+          <div class="am-auth-row" id="loginOptions">
+            <label class="am-check"><input id="remember" type="checkbox"><span data-i18n="remember">Beni hatırla</span></label>
+            <a id="forgotPassword" href="signin.html?mode=forgot" data-lang-link data-i18n="forgot">Şifremi unuttum</a>
+          </div>
+          <label class="am-check auth-terms" id="termsField" hidden><input id="acceptTerms" type="checkbox" disabled><span><span data-i18n="accept">Okudum ve kabul ediyorum</span> <a href="https://auradigitalworks.com/terms" target="_blank" rel="noopener" data-i18n="terms">Koşullar</a> · <a href="https://auradigitalworks.com/privacy" target="_blank" rel="noopener" data-i18n="privacy">Gizlilik</a></span></label>
           <div id="menuTurnstile" hidden></div>
-          <button class="am-btn am-btn--brand" type="submit" id="loginSubmit" disabled data-i18n="login">Giriş yap</button>
+          <button class="am-btn am-btn--brand auth-wide" type="submit" id="loginSubmit" disabled data-i18n="submit">Giriş yap</button>
         </form>
         <div class="am-verify" id="verifyPending" hidden><p data-i18n="verifyText">E-postanı doğrula.</p><button id="resendVerify" class="am-btn am-btn--ghost am-btn--sm" type="button" data-i18n="resend">Bağlantıyı tekrar gönder</button></div>
-        </div>
+        <button class="am-btn am-btn--ghost am-btn--sm" id="retryAuth" type="button" data-i18n="retry" hidden>Tekrar dene</button>
         <p class="am-msg" id="msg" role="alert" aria-live="polite"></p>
-        <div class="am-auth-or"><span data-i18n="or">veya</span></div>
-        <a class="am-btn am-btn--ghost" href="studio.html?demo=1" data-lang-link style="width:100%" data-i18n="demo">Demo Studio'yu dene</a>
-        <p class="am-auth-foot"><span data-i18n="new">Henüz menün yok mu?</span> <a href="builder.html" data-lang-link data-i18n="create">Menünü oluştur</a></p>
+        <div class="am-auth-or" id="demoDivider"><span data-i18n="or">veya</span></div>
+        <a class="am-btn am-btn--ghost" id="authDemo" href="studio.html?demo=1" data-lang-link style="width:100%" data-i18n="demo">Demo Studio'yu dene</a>
+        <p class="am-auth-foot"><a id="changeMode" href="signin.html?mode=register" data-lang-link data-i18n="register">Hesap oluştur</a></p>
+        <noscript>JavaScript is required to sign in to AuraMenu.</noscript>
       </div>
     </section>
   </main>
   <script src="config.js?v=20261203-catalogue"></script>
-  <script src="am2/site.js?v=7"></script>
+  <script src="am2/site.js?v=8"></script>
   <script src="am2/mascot.js?v=7"></script>
   <script src="edge-runtime.js"></script>
-  <script src="am2/signin.js?v=12"></script>
+  <script src="am2/signin-copy.js?v=1"></script>
+  <script src="am2/signin.js?v=13"></script>
 </body>
 </html>

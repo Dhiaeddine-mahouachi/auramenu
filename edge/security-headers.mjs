@@ -42,6 +42,11 @@ export async function protectAuraMenu(result, request, env, sourceHtml) {
   headers.set('X-Frame-Options', 'SAMEORIGIN');
   headers.set('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
   if (env.STAGING === 'true') headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  const authPage = /^\/(?:signin|studio)(?:\.html|\/)?$/.test(new URL(request.url).pathname);
+  if (authPage) {
+    headers.set('Cache-Control', 'no-store');
+    headers.set('Referrer-Policy', 'no-referrer');
+  }
   const html = (headers.get('Content-Type') || '').includes('text/html');
   if (html) {
     if (sourceHtml === undefined && request.method === 'HEAD' && result.ok) {

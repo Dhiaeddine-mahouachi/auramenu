@@ -1,7 +1,7 @@
 /* AuraMenu 2.0 site helper: language (TR default · EN · AR), single light/dark toggle, mobile nav, reveal-on-scroll. */
 (function () {
   "use strict";
-  const LANGS = ["tr", "en", "ar"];
+  const LANGS = document.body.classList.contains("am-auth") ? ["tr", "en", "ar", "fr"] : ["tr", "en", "ar"];
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const params = new URLSearchParams(location.search);
