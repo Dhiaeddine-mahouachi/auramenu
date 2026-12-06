@@ -11,12 +11,13 @@
   const D = window.AURAMENU_DESIGNS;
   const DEMO = window.AURAMENU_DEMO;
   const params = new URLSearchParams(location.search);
-  const design = D.byId[params.get("design")] || D.designs[0];
+  const design = D.byId[window.AURAMENU_CUSTOMER?.templateId || params.get("design")] || D.designs[0];
   const embedded = params.get("embedded") === "1";
   const inGallery = params.get("gallery") === "1";
   let advancedOrder = null;
   let guestMenu = null;
   const LANGS = ["tr", "en", "ar", "fr"];
+  const defaultLanguage = () => LANGS.includes(params.get("lang")) ? params.get("lang") : LANGS.includes(store.get("auraMenuUiLanguage")) ? store.get("auraMenuUiLanguage") : "tr";
   const PLANNED_LANGS = [];
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -41,7 +42,7 @@
 
   /* ── State ───────────────────────────────────────────────────────────── */
   const state = {
-    lang: LANGS.includes(params.get("lang")) ? params.get("lang") : (LANGS.includes(store.get("auraMenuUiLanguage")) ? store.get("auraMenuUiLanguage") : "tr"),
+    lang: defaultLanguage(),
     mode: params.get("theme") === "dark" || params.get("theme") === "light" ? params.get("theme") : (store.get(`am2-mode-${design.id}`) || design.mode),
     currency: store.get("am2-currency") || "",
     rates: null, cart: new Map(), query: "", menu: null, demo: true,
@@ -74,41 +75,50 @@
     const lum = (h) => { const n = parseInt(String(h).slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) / 255; };
     const out = { ...raw };
     for (const k of ["tagline", "description", "address"]) if (r[k] && !raw[k]) out[k] = r[k];
-    if (r.name && !raw.businessName) out.businessName = r.name;
-    if (r.openingHours && !raw.openingHours) out.openingHours = typeof r.openingHours === "object" ? r.openingHours.tr || r.openingHours.en || "" : r.openingHours;
-    if (!raw.hours) out.hours = (r.hours && typeof r.hours === "object" && Object.keys(r.hours).length ? { ...r.hours } : null) || parseHours(out.openingHours) || null;
+    for (const k of ["tagline", "address"]) if (r[k] && typeof r[k] === "object") out[k] = r[k];
+    if (r.name && (!raw.businessName || typeof r.name === "object")) out.businessName = r.name;
+    if (r.openingHours && (!raw.openingHours || typeof r.openingHours === "object")) out.openingHours = r.openingHours;
+    if (!raw.hours) out.hours = (r.hours && typeof r.hours === "object" && Object.keys(r.hours).length ? { ...r.hours } : null) || parseHours(typeof out.openingHours === "object" ? out.openingHours.tr || out.openingHours.en : out.openingHours) || null;
     if (r.logo && !raw.logo) out.logo = r.logo;
-    out.socials = { ...(raw.socials || {}), ...(l.instagram ? { instagram: l.instagram } : {}), ...(l.tiktok ? { tiktok: l.tiktok } : {}), ...(l.facebook ? { facebook: l.facebook } : {}) };
+    out.socials = { ...(raw.socials || {}), ...(l.instagram ? { instagram: l.instagram } : {}), ...(l.tiktok ? { tiktok: l.tiktok } : {}), ...(l.facebook ? { facebook: l.facebook } : {}), ...(l.snapchat ? { snapchat: l.snapchat } : {}) };
     if (l.review && !raw.reviewUrl) out.reviewUrl = l.review;
     if (l.directions && !raw.mapsUrl) out.mapsUrl = l.directions;
     const vid = [d.cover, r.cover].find(isVideo);
     if (r.video && r.video.src && !(raw.video && (raw.video.src || typeof raw.video === "string"))) out.video = { src: r.video.src, poster: r.video.poster || "" };
     else if (vid && !(raw.video && (raw.video.src || typeof raw.video === "string"))) out.video = { src: vid, poster: [r.coverSmall, r.cover].find((u) => u && !isVideo(u)) || "" };
-    if (!raw.theme && (d.accent || d.primary || d.background)) out.theme = { accent: d.accent || d.primary || "", mode: d.background && /^#[0-9a-f]{6}$/i.test(d.background) ? (lum(d.background) < 0.35 ? "dark" : "light") : "" };
+    out.coverImage = [d.cover, r.cover].find((url) => url && !isVideo(url)) || "";
+    if (!raw.theme && (d.accent || d.primary || d.secondary || d.background)) out.theme = { accent: d.accent || d.primary || "", secondary: d.secondary || "", mode: d.background && /^#[0-9a-f]{6}$/i.test(d.background) ? (lum(d.background) < 0.35 ? "dark" : "light") : "" };
     out.toggles = { images: d.images !== false, prices: d.prices !== false, information: d.information !== false, socials: d.socials !== false, play: d.play !== false };
     if (d.play === false) out.gameEnabled = false;
+    out.imagePlaceholders = d.imagePlaceholders !== false;
+    out.reviews = d.reviews !== false;
+    out.socialsInHero = d.socialsInHero === true;
     return out;
   }
   function normalize(raw, demo) {
     raw = fromApi(raw || {});
     const cats = (raw.categories || []).map((c, ci) => ({
-      id: c.id || `c${ci}`, icon: c.icon || c.emoji || "🍽️", name: c.name || `${t("menu")} ${ci + 1}`,
+      id: c.id || `c${ci}`, icon: c.icon || c.emoji || "🍽️", name: c.translations?.name || c.name || `${t("menu")} ${ci + 1}`,
       items: (c.items || []).map((it, ii) => ({
         id: `${c.id || "c" + ci}-${ii}`, orderKey: `c${ci}-${ii}`,
         variants: Array.isArray(it.variants) ? it.variants : [], extras: Array.isArray(it.extras) ? it.extras : [],
         currency: it.currency, discountPrice: it.discountPrice, name: (it.translations && it.translations.name && Object.keys(it.translations.name).length ? { ...it.translations.name, tr: it.translations.name.tr || it.name, en: it.translations.name.en || it.name } : null) || it.name || "", desc: (it.translations && it.translations.description && Object.keys(it.translations.description).length ? { tr: it.description, en: it.description, ...it.translations.description } : null) || (it.desc ?? it.description ?? ""),
         price: typeof it.price === "number" ? it.price : parseFloat(String(it.price || "").replace(/[^\d.,]/g, "").replace(",", ".")) || 0,
         priceText: typeof it.price === "string" ? it.price : "",
+        priceUnset: it.price == null || (typeof it.price === "string" && !it.price.trim()),
         img: it.img || it.imageUrl || it.imageSmall || "", ingredients: Array.isArray(it.ingredients) ? { tr: it.ingredients.map((v) => tx(v)).join(", "), en: it.ingredients.map((v) => (v && v.en) || tx(v)).join(", "), ar: it.ingredients.map((v) => (v && v.ar) || tx(v)).join(", ") } : it.ingredients || "", allergens: Array.isArray(it.allergens) ? it.allergens.map((a) => (typeof a === "object" ? a.en || a.tr || "" : String(a))).map((a) => a.trim().toLowerCase()).filter(Boolean) : [],
         available: it.available === undefined ? true : it.available, video: safeVideo(it.video || it.videoUrl), tags: it.tags || [...(it.featured || it.bestseller ? ["chef"] : []), ...(it.seasonal ? ["new"] : [])],
       })),
     }));
     return {
       demo, businessName: raw.businessName || "AuraMenu", tagline: raw.tagline || raw.description || "",
+      subtitle: raw.restaurant?.announcement || "", businessType: raw.restaurant?.description || "",
+      languages: Array.isArray(raw.languages) ? LANGS.filter((lang) => raw.languages.includes(lang)) : LANGS,
+      coverImage: raw.coverImage, imagePlaceholders: raw.imagePlaceholders, reviews: raw.reviews, socialsInHero: raw.socialsInHero,
       address: raw.address || "", hours: raw.hours || null, hoursText: raw.openingHours || "",
       whatsapp: String(raw.whatsapp || "").replace(/\D/g, ""), phone: raw.phone || "", currency: CURRENCIES[raw.currency] ? raw.currency : "TRY",
       mapsQuery: raw.mapsQuery || tx(raw.address) || raw.businessName || "", reviewUrl: raw.reviewUrl || "", mapsUrl: raw.mapsUrl || "",
-      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", gameEnabled: raw.gameEnabled !== false, categories: cats,
+      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), secondary: String(raw.theme.secondary || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", gameEnabled: raw.gameEnabled !== false, categories: cats,
     };
   }
 
@@ -159,6 +169,7 @@
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
     ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
     tt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.3 2.3 1.8 3.8 4 4v3.1a7 7 0 0 1-4-1.3v6.4A5.8 5.8 0 1 1 10.7 9.6v3.2a2.6 2.6 0 1 0 2.6 2.6V3z"/></svg>',
+    snap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3a4 4 0 0 0-4 4v3c0 2-2 3.5-4 4.2.6 1.1 2.4 1.4 3.5 1.6l.5 2c1.2-.2 1.4 1.5 4 1.5s2.8-1.7 4-1.5l.5-2c1.1-.2 2.9-.5 3.5-1.6-2-.7-4-2.2-4-4.2V7a4 4 0 0 0-4-4z"/></svg>',
     fb: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.5-1 1-1h2.5V2.2L14.2 2C10.6 2 10 4.6 10 6.3v2.2H7.5V12H10v10h4V12h3l.5-3.5z"/></svg>',
     bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
     qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
@@ -183,7 +194,7 @@
     const accent = custom || design.accent, bgs = [p.surface, p.bg].filter(hex);
     const bestOn = (a) => (ratio(a, "#FFFFFF") >= ratio(a, "#1B1B1B") ? "#FFFFFF" : "#1B1B1B");
     const onAccent = custom || !hex(design.onAccent) || !hex(accent) || ratio(accent, design.onAccent) < 4.5 ? (hex(accent) ? bestOn(accent) : design.onAccent) : design.onAccent;
-    r.setProperty("--accent", accent); r.setProperty("--accent2", design.accent2); r.setProperty("--on-accent", onAccent);
+    r.setProperty("--accent", accent); r.setProperty("--accent2", hex(state.menu?.theme?.secondary) ? state.menu.theme.secondary : design.accent2); r.setProperty("--on-accent", onAccent);
     r.setProperty("--accent-text", bgs.length ? readable(accent, bgs) : accent); r.setProperty("--muted", bgs.length ? readable(p.muted, bgs) : p.muted);
     r.setProperty("--radius", `${design.radius}px`); r.setProperty("--img-radius", `${Math.min(design.radius, 40)}px`);
     const ar = state.lang === "ar";
@@ -215,37 +226,47 @@
       } catch {}
     }
     if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" loading="lazy" decoding="async" fetchpriority="low"></div>`;
+    if (!state.menu.imagePlaceholders) return "";
     const initials = tx(it.name).split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("");
     return `<div class="${cls} am-photo--none" aria-hidden="true"><span class="am-ph-icon">${esc(cat.icon)}</span><span class="am-ph-init">${esc(initials)}</span></div>`;
   }
+  function priceMarkup(it) {
+    return it.priceUnset ? "" : `<b class="am-price">${money(it.price, it)}</b>`;
+  }
+
+  const canOrder = (it) => it.available !== false && !it.priceUnset;
+
   function itemCard(it, cat, idx) {
     const out = it.available === false;
-    return `<article class="am-item${out ? " is-out" : ""}" data-item="${esc(it.id)}" style="--i:${idx}">
+    return `<article class="am-item${out ? " is-out" : ""}${!it.img && !state.menu.imagePlaceholders ? " am-item--text" : ""}" data-item="${esc(it.id)}" style="--i:${idx}">
       <button class="am-item-hit" data-open="${esc(it.id)}" aria-label="${esc(tx(it.name))}"></button>
       ${photo(it, cat)}
       <div class="am-item-body">
-        <div class="am-item-top"><h3 class="am-item-name">${esc(tx(it.name))}</h3><span class="am-leader" aria-hidden="true"></span><b class="am-price">${money(it.price, it)}</b></div>
+        <div class="am-item-top"><h3 class="am-item-name">${esc(tx(it.name))}</h3>${it.priceUnset ? "" : `<span class="am-leader" aria-hidden="true"></span>${priceMarkup(it)}`}</div>
         ${tx(it.desc) ? `<p class="am-item-desc">${esc(tx(it.desc))}</p>` : ""}
         <div class="am-item-meta">${availability(it)}${tags(it)}${it.allergens.length ? `<span class="am-al-mini" title="${esc(t("allergens"))}">${it.allergens.slice(0, 4).map((a) => ALLERGENS[a]?.i || "").join("")}</span>` : ""}</div>
       </div>
-      <button class="am-add" data-add="${esc(it.id)}" ${out ? "disabled" : ""} aria-label="${esc(t("add"))}: ${esc(tx(it.name))}">+</button>
+      ${!it.priceUnset ? `<button class="am-add" data-add="${esc(it.id)}" ${out ? "disabled" : ""} aria-label="${esc(t("add"))}: ${esc(tx(it.name))}">+</button>` : ""}
     </article>`;
   }
 
   function heroPhoto() {
+    if (state.menu.coverImage) return state.menu.coverImage;
     for (const c of state.menu.categories) for (const it of c.items) if (it.img && (it.tags || []).includes("chef")) return it.img;
     for (const c of state.menu.categories) for (const it of c.items) if (it.img) return it.img;
     return "";
   }
   function statusPill() {
-    const s = openStatus(); if (!s) return state.menu.hoursText ? `<span class="am-status">${esc(state.menu.hoursText)}</span>` : "";
+    const s = openStatus(); if (!s) return state.menu.hoursText ? `<span class="am-status">${esc(tx(state.menu.hoursText))}</span>` : "";
     return `<span class="am-status ${s.open ? "is-open" : "is-closed"}"><i></i>${s.open ? t("open") : t("closed")}${s.label ? ` · ${esc(s.label)}` : ""}</span>`;
   }
   function quickActions() {
     const m = state.menu;
     return `<div class="am-quick">
       <a class="am-q" href="${esc(mapsUrl())}" target="_blank" rel="noopener">${ico.pin}<span>${t("directions")}</span></a>
-      <a class="am-q" href="${esc(reviewUrl())}" target="_blank" rel="noopener">${ico.star}<span>${t("review")}</span></a>
+      ${m.reviews ? `<a class="am-q" href="${esc(reviewUrl())}" target="_blank" rel="noopener">${ico.star}<span>${t("review")}</span></a>` : ""}
+      ${m.socialsInHero && m.socials.snapchat ? `<a class="am-q" href="${esc(m.socials.snapchat)}" target="_blank" rel="noopener">${ico.snap}<span>Snapchat</span></a>` : ""}
+      ${m.socialsInHero && m.socials.instagram ? `<a class="am-q" href="${esc(m.socials.instagram)}" target="_blank" rel="noopener">${ico.ig}<span>Instagram</span></a>` : ""}
       ${m.whatsapp ? `<a class="am-q" href="${esc(waUrl())}" data-wa target="_blank" rel="noopener">${ico.wa}<span>${t("whatsapp")}</span></a>` : ""}
       ${m.phone ? `<a class="am-q" href="tel:${esc(m.phone.replace(/\s/g, ""))}">${ico.phone}<span>${t("call")}</span></a>` : ""}
     </div>`;
@@ -257,7 +278,9 @@
   function hero() {
     const m = state.menu, name = esc(tx(m.businessName)), tag = esc(tx(m.tagline)), img = heroPhoto(), v = design.hero;
     const logo = m.logo ? `<img class="am-logo-img" src="${esc(m.logo)}" alt="">` : "";
-    const head = `${logo}<p class="am-kicker">${statusPill()}</p><h1 class="am-title">${name}</h1>${tag ? `<p class="am-tagline">${tag}</p>` : ""}`;
+    const subtitle = tx(m.subtitle) ? `<p class="am-brand-subtitle"><bdi>${esc(tx(m.subtitle))}</bdi></p>` : "";
+    const businessType = tx(m.businessType) ? `<p class="am-brand-type">${esc(tx(m.businessType))}</p>` : "";
+    const head = `${logo}<p class="am-kicker">${statusPill()}</p><h1 class="am-title">${name}</h1>${subtitle}${businessType}${tag ? `<p class="am-tagline">${tag}</p>` : ""}`;
     if (v === "orbit") {
       const pics = []; m.categories.forEach((c) => c.items.forEach((it) => it.img && pics.length < 8 && pics.push(it.img)));
       return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt="" decoding="async" fetchpriority="low"></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
@@ -289,7 +312,7 @@
       <a class="am-brandmini" href="#top">${esc(tx(state.menu.businessName))}</a>
       <div class="am-top-tools">
         <button class="am-icon-btn" data-act="search" aria-label="${t("search")}">${ico.search}</button>
-        <div class="am-langs" role="group" aria-label="${t("language")}">${LANGS.map((l) => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join("")}${PLANNED_LANGS.map((l) => `<button disabled title="${t("soon")}">${l.toUpperCase()}<small>${t("soon")}</small></button>`).join("")}</div>
+        <div class="am-langs" role="group" aria-label="${t("language")}">${(state.menu.languages.length ? state.menu.languages : LANGS).map((l) => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join("")}${PLANNED_LANGS.map((l) => `<button disabled title="${t("soon")}">${l.toUpperCase()}<small>${t("soon")}</small></button>`).join("")}</div>
         <label class="am-cur"><span class="am-visually-hidden">${t("currency")}</span><select data-currency>${curs}</select></label>
         <button class="am-icon-btn am-mode" data-act="mode" aria-label="${t("theme")}" aria-pressed="${state.mode === "dark"}">${ico.sun}${ico.moon}</button>
       </div>
@@ -314,12 +337,12 @@
 
   function info() {
     const m = state.menu, h = m.hours, di = (new Date().getDay() + 6) % 7, s = m.socials || {};
-    const hours = h ? `<table class="am-hours">${DAY_KEYS.map((k, i) => `<tr${i === di ? ' class="is-today"' : ""}><th>${t("days")[i]}${i === di ? ` <em>${t("today")}</em>` : ""}</th><td>${esc(h[k] || "—")}</td></tr>`).join("")}</table>` : `<p>${esc(m.hoursText)}</p>`;
-    const soc = [["instagram", ico.ig, "Instagram"], ["tiktok", ico.tt, "TikTok"], ["facebook", ico.fb, "Facebook"]].filter(([k]) => s[k]).map(([k, i, n]) => `<a class="am-soc" href="${esc(s[k])}" target="_blank" rel="noopener" aria-label="${n}">${i}</a>`).join("") + (m.whatsapp ? `<a class="am-soc" href="${esc(waUrl())}" data-wa target="_blank" rel="noopener" aria-label="WhatsApp">${ico.wa}</a>` : "");
+    const hours = h ? `<table class="am-hours">${DAY_KEYS.map((k, i) => `<tr${i === di ? ' class="is-today"' : ""}><th>${t("days")[i]}${i === di ? ` <em>${t("today")}</em>` : ""}</th><td>${esc(h[k] || "—")}</td></tr>`).join("")}</table>` : `<p>${esc(tx(m.hoursText))}</p>`;
+    const soc = [["instagram", ico.ig, "Instagram"], ["tiktok", ico.tt, "TikTok"], ["facebook", ico.fb, "Facebook"], ["snapchat", ico.snap, "Snapchat"]].filter(([k]) => s[k]).map(([k, i, n]) => `<a class="am-soc" href="${esc(s[k])}" target="_blank" rel="noopener" aria-label="${n}">${i}</a>`).join("") + (m.whatsapp ? `<a class="am-soc" href="${esc(waUrl())}" data-wa target="_blank" rel="noopener" aria-label="WhatsApp">${ico.wa}</a>` : "");
     return `<section class="am-info" id="info" aria-labelledby="info-h">
       <h2 id="info-h">${t("info")}</h2>
       <div class="am-info-grid">
-        <div class="am-info-card"><h3>${ico.pin} ${t("address")}</h3><p>${esc(tx(m.address))}</p><div class="am-info-actions"><a class="am-btn2" href="${esc(mapsUrl())}" target="_blank" rel="noopener">${ico.pin} ${t("directions")}</a><a class="am-btn2 am-btn2--ghost" href="${esc(reviewUrl())}" target="_blank" rel="noopener">${ico.star} ${t("review")}</a></div></div>
+        <div class="am-info-card"><h3>${ico.pin} ${t("address")}</h3><p>${esc(tx(m.address))}</p><div class="am-info-actions"><a class="am-btn2" href="${esc(mapsUrl())}" target="_blank" rel="noopener">${ico.pin} ${t("directions")}</a>${m.reviews ? `<a class="am-btn2 am-btn2--ghost" href="${esc(reviewUrl())}" target="_blank" rel="noopener">${ico.star} ${t("review")}</a>` : ""}</div></div>
         <div class="am-info-card"><h3>🕒 ${t("hours")}</h3>${statusPill()}${hours}</div>
         <div class="am-info-card"><h3>${t("follow")}</h3><div class="am-socials">${soc}</div>
           <div class="am-scan">${ico.qr}${ico.nfc}<div><b>${t("scan")}</b><p>${t("scanText")}</p></div></div>
@@ -382,17 +405,18 @@
       <div class="am-item-meta">${availability(it)}${tags(it)}</div>
       ${tx(it.desc) ? `<p class="am-sheet-desc">${esc(tx(it.desc))}</p>` : ""}
       ${tx(it.ingredients) ? `<h3>${t("ingredients")}</h3><p>${esc(tx(it.ingredients))}</p>` : ""}
-      <h3>${t("allergens")}</h3><ul class="am-allergens">${al}</ul>
-      ${advancedOrder && !out ? advancedOrder.optionsMarkup(it) : ""}
-      <div class="am-sheet-buy"><b class="am-price">${money(it.price, it)}</b>
+      ${state.menu.demo || it.allergens.length ? `<h3>${t("allergens")}</h3><ul class="am-allergens">${al}</ul>` : ""}
+      ${advancedOrder && canOrder(it) ? advancedOrder.optionsMarkup(it) : ""}
+      ${!it.priceUnset ? `<div class="am-sheet-buy">${priceMarkup(it)}
         <div class="am-qty" ${out ? "hidden" : ""}><button data-q="-1" aria-label="-">−</button><output>1</output><button data-q="1" aria-label="+">+</button></div>
-        <button class="am-btn2" data-addq ${out ? "disabled" : ""}>${out ? t("soldOut") : t("add")}</button></div>
-      ${state.currency && state.currency !== state.menu.currency ? `<p class="am-approx">${t("approx").replace("{base}", state.menu.currency)}</p>` : ""}</div>`, "am-sheet--item");
+        <button class="am-btn2" data-addq ${out ? "disabled" : ""}>${out ? t("soldOut") : t("add")}</button></div>` : ""}
+      ${!it.priceUnset && state.currency && state.currency !== state.menu.currency ? `<p class="am-approx">${t("approx").replace("{base}", state.menu.currency)}</p>` : ""}</div>`, "am-sheet--item");
     d.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { qty = Math.max(1, Math.min(20, qty + Number(b.dataset.q))); d.querySelector("output").textContent = qty; });
-    d.querySelector("[data-addq]").onclick = () => { if (addToCart(id, qty, d) !== false) d.close2(); };
+    const add = d.querySelector("[data-addq]");
+    if (add) add.onclick = () => { if (addToCart(id, qty, d) !== false) d.close2(); };
   }
   function addToCart(id, n = 1, dialog) {
-    const [it] = findItem(id); if (!it || it.available === false) return;
+    const [it] = findItem(id); if (!it || !canOrder(it)) return;
     if (advancedOrder) {
       if (!dialog && (it.variants.length || it.extras.length)) return openItem(id);
       if (!advancedOrder.add(it, n, dialog)) return false;
@@ -423,10 +447,19 @@
     };
   }
   function openShare() {
-    const url = state.menu.demo ? `https://auramenu.space/gallery.html?template=${design.id}` : location.href.split("#")[0].replace(/[?&]embedded=1/, "");
+    const sharePage = new URL(embedded && guestMenu ? window.parent.location.href : location.href);
+    sharePage.hash = "";
+    sharePage.searchParams.delete("embedded");
+    const url = state.menu.demo ? `https://auramenu.space/gallery.html?template=${design.id}` : sharePage.href;
     const d = sheet(`<div class="am-sheet-body am-share"><h2>${ico.qr} ${t("scan")}</h2><div class="am-qr" aria-label="QR"></div><p>${t("scanText")}</p><p class="am-url">${esc(url)}</p><button class="am-btn2" data-copy>${t("copy")}</button></div>`, "am-sheet--share");
-    const draw = () => { try { new window.QRCode(d.querySelector(".am-qr"), { text: url, width: 200, height: 200, colorDark: "#24191E", colorLight: "#ffffff" }); } catch {} };
-    if (window.QRCode) draw(); else { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"; s.onload = draw; document.head.append(s); }
+    const draw = () => {
+      if (!d.isConnected) return;
+      const qr = window.qrcode(0, "M");
+      qr.addData(url, "Byte");
+      qr.make();
+      d.querySelector(".am-qr").innerHTML = qr.createSvgTag({ scalable: true });
+    };
+    if (window.qrcode) draw(); else { const s = document.createElement("script"); s.src = "/am2/vendor/qrcode-generator-2.0.4.min.js"; s.onload = draw; document.head.append(s); }
     d.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(url); toast(t("copied")); } catch {} };
   }
   function openGame() {
@@ -512,7 +545,7 @@
     if (!cv) return; const ctx = cv.getContext("2d"); let w, h; const ps = [];
     const size = () => { w = cv.width = cv.offsetWidth; h = cv.height = cv.offsetHeight; }; size(); addEventListener("resize", size);
     for (let i = 0; i < 60; i++) ps.push({ x: Math.random() * w, y: h + Math.random() * h, r: Math.random() * 2.4 + 0.6, v: Math.random() * 0.7 + 0.3, s: Math.random() * 6 });
-    (function loop() { ctx.clearRect(0, 0, w, h); for (const p of ps) { p.y -= p.v; p.s += 0.02; p.x += Math.sin(p.s) * 0.4; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } const a = Math.max(0, Math.min(1, p.y / h)); ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(80 * a)},40,${0.85 * a})`; ctx.shadowBlur = 12; ctx.shadowColor = "#ff7a2f"; ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } requestAnimationFrame(loop); })();
+    (function loop() { if (!cv.isConnected) { removeEventListener("resize", size); return; } ctx.clearRect(0, 0, w, h); for (const p of ps) { p.y -= p.v; p.s += 0.02; p.x += Math.sin(p.s) * 0.4; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } const a = Math.max(0, Math.min(1, p.y / h)); ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(80 * a)},40,${0.85 * a})`; ctx.shadowBlur = 12; ctx.shadowColor = "#ff7a2f"; ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } requestAnimationFrame(loop); })();
   }
 
   function trackGuest(event, item) {
@@ -533,7 +566,7 @@
         if ((!previous || previous.revision !== guestMenu.revision || previous.slug !== guestMenu.slug) && window.AuraMenuOrder) {
           advancedOrder = window.AuraMenuOrder.create({
             slug: guestMenu.slug, revision: guestMenu.revision, table: params.get("t") || "", currency: menu.currency,
-            items: menu.categories.flatMap(category => category.items), language: () => state.lang,
+            items: menu.categories.flatMap(category => category.items.filter((item) => !item.priceUnset)), language: () => state.lang,
             sheet, escape: esc, translate: tx, text: t, icons: ico, update: updateCart,
             onOrder: () => trackGuest("whatsapp"),
           });
@@ -546,7 +579,15 @@
     });
     window.parent.postMessage({ type: "auramenu:template-ready", template: design.id, engine: 2 }, location.origin === "null" ? "*" : location.origin);
   }
-  if (window.AURAMENU_CUSTOMER) boot(normalize(window.AURAMENU_CUSTOMER, false));
+  if (window.AURAMENU_CUSTOMER) {
+    const customer = window.AURAMENU_CUSTOMER;
+    const explicit = params.get("lang");
+    const enabled = Array.isArray(customer.languages) ? customer.languages : LANGS;
+    if (customer.menuLanguage && enabled.includes(customer.menuLanguage)) {
+      state.lang = enabled.includes(explicit) ? explicit : customer.menuLanguage;
+    }
+    boot(normalize(customer, false));
+  }
   else boot(normalize(demoMenu(), true));
   loadRates().then(() => { if (state.currency && state.currency !== state.menu.currency) render(); });
   window.AuraMenuEngine = { design, state, render, normalize };

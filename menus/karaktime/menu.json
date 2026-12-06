@@ -1,0 +1,570 @@
+{
+  "slug": "karaktime",
+  "templateId": "pre-17",
+  "businessName": "KARAK TIME",
+  "interfaceLanguage": "ar",
+  "menuLanguage": "ar",
+  "languages": [
+    "ar",
+    "tr",
+    "en"
+  ],
+  "address": "Şişli Saksı Sokak, No:22A · Beyoğlu – İstanbul",
+  "openingHours": "24/7 Open",
+  "tagline": "Good Food, Good Mood",
+  "currency": "TRY",
+  "restaurant": {
+    "name": {
+      "tr": "KARAK TIME",
+      "en": "KARAK TIME",
+      "ar": "كرك تايم"
+    },
+    "announcement": {
+      "tr": "كرك تايم",
+      "en": "كرك تايم",
+      "ar": "KARAK TIME"
+    },
+    "tagline": {
+      "tr": "Güzel Yemek, Güzel Keyif",
+      "en": "Good Food, Good Mood",
+      "ar": "كل ما لذ وطاب في مكان واحد"
+    },
+    "description": {
+      "tr": "Restoran ve Kafe",
+      "en": "Restaurant & Café",
+      "ar": "مطعم ومقهى"
+    },
+    "openingHours": {
+      "tr": "7/24 Açık",
+      "en": "24/7 Open",
+      "ar": "مفتوح على مدار الساعة"
+    },
+    "logo": "/media/karaktime/logo.webp",
+    "cover": "/media/karaktime/chicken-kabsa.webp",
+    "links": {
+      "instagram": "https://www.instagram.com/karaktime.ist?utm_source=qr&knvt=cGxuaHloZmZqcmNp",
+      "directions": "https://www.google.com/maps/place/KARAKTIME/@41.0362305,28.9806975,17z/data=!3m1!4b1!4m6!3m5!1s0x14cab7cce2cc31cf:0xf1301cf4c09f0001!8m2!3d41.0362305!4d28.9806975!16s%2Fg%2F11z386ls7q?entry=ttu",
+      "snapchat": "https://www.snapchat.com/@karaktime.ist?share_id=LstNHFy7fIM&locale=ar-EG-u-nu-latn"
+    }
+  },
+  "design": {
+    "accent": "#F5BD43",
+    "background": "#231216",
+    "imagePlaceholders": false,
+    "reviews": false,
+    "socialsInHero": true,
+    "secondary": "#A64C65",
+    "play": false
+  },
+  "categories": [
+    {
+      "id": "beef",
+      "name": "Et Yemekleri",
+      "emoji": "🥩",
+      "translations": {
+        "name": {
+          "tr": "Et Yemekleri",
+          "en": "Beef Dishes",
+          "ar": "قسم اللحوم"
+        }
+      },
+      "items": [
+        {
+          "name": "Dana Etli Kabsa",
+          "translations": {
+            "name": {
+              "tr": "Dana Etli Kabsa",
+              "en": "Beef Kabsa",
+              "ar": "كبسة لحم"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/beef-kabsa.webp"
+        },
+        {
+          "name": "Cemid Soslu Mansaf",
+          "translations": {
+            "name": {
+              "tr": "Cemid Soslu Mansaf",
+              "en": "Mansaf with Karaki Jameed",
+              "ar": "منسف بالجميد الكركي"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/mansaf.webp"
+        },
+        {
+          "name": "Dana Etli Maklube",
+          "translations": {
+            "name": {
+              "tr": "Dana Etli Maklube",
+              "en": "Beef Maqluba",
+              "ar": "مقلوبة لحم"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/beef-maqluba.webp"
+        },
+        {
+          "name": "Dana Etli Mbakbaka",
+          "translations": {
+            "name": {
+              "tr": "Dana Etli Mbakbaka",
+              "en": "Beef Mbakbaka",
+              "ar": "مبكبكة لحم"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/beef-mbakbaka.webp"
+        }
+      ]
+    },
+    {
+      "id": "chicken",
+      "name": "Tavuk Yemekleri",
+      "emoji": "🍗",
+      "translations": {
+        "name": {
+          "tr": "Tavuk Yemekleri",
+          "en": "Chicken Dishes",
+          "ar": "قسم الدجاج"
+        }
+      },
+      "items": [
+        {
+          "name": "Tavuklu Kabsa",
+          "translations": {
+            "name": {
+              "tr": "Tavuklu Kabsa",
+              "en": "Chicken Kabsa",
+              "ar": "كبسة دجاج"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/chicken-kabsa.webp"
+        },
+        {
+          "name": "Tavuklu Maklube",
+          "translations": {
+            "name": {
+              "tr": "Tavuklu Maklube",
+              "en": "Chicken Maqluba",
+              "ar": "مقلوبة دجاج"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/chicken-maqluba.webp"
+        },
+        {
+          "name": "Tavuklu Mbakbaka",
+          "translations": {
+            "name": {
+              "tr": "Tavuklu Mbakbaka",
+              "en": "Chicken Mbakbaka",
+              "ar": "مبكبكة دجاج"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/chicken-mbakbaka.webp"
+        }
+      ]
+    },
+    {
+      "id": "breakfast",
+      "name": "Kahvaltı",
+      "emoji": "🍳",
+      "translations": {
+        "name": {
+          "tr": "Kahvaltı",
+          "en": "Breakfast",
+          "ar": "الفطور"
+        }
+      },
+      "items": [
+        {
+          "name": "Yumurtalı Şakşuka",
+          "translations": {
+            "name": {
+              "tr": "Yumurtalı Şakşuka",
+              "en": "Shakshuka",
+              "ar": "شكشوكة"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/shakshuka.webp"
+        },
+        {
+          "name": "Tavada Yumurta",
+          "translations": {
+            "name": {
+              "tr": "Tavada Yumurta",
+              "en": "Eggs in Pan",
+              "ar": "بيض بالطاوة"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/eggs-in-pan.webp"
+        },
+        {
+          "name": "Omlet",
+          "translations": {
+            "name": {
+              "tr": "Omlet",
+              "en": "Omelette",
+              "ar": "أومليت"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/omelette.webp"
+        },
+        {
+          "name": "Humus Tabağı",
+          "translations": {
+            "name": {
+              "tr": "Humus Tabağı",
+              "en": "Hummus Plate",
+              "ar": "صحن حمص"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/hummus.webp"
+        }
+      ]
+    },
+    {
+      "id": "chapati",
+      "name": "Çapati",
+      "emoji": "🫓",
+      "translations": {
+        "name": {
+          "tr": "Çapati",
+          "en": "Chapati",
+          "ar": "الجباتي"
+        }
+      },
+      "items": [
+        {
+          "name": "Peynirli ve Ballı Çapati",
+          "translations": {
+            "name": {
+              "tr": "Peynirli ve Ballı Çapati",
+              "en": "Cheese & Honey Chapati",
+              "ar": "جباتي جبن وعسل"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/cheese-honey-chapati.webp"
+        },
+        {
+          "name": "Şakşukalı Çapati",
+          "translations": {
+            "name": {
+              "tr": "Şakşukalı Çapati",
+              "en": "Shakshuka Chapati",
+              "ar": "جباتي شكشوكة"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/shakshuka-chapati.webp"
+        },
+        {
+          "name": "Nutellalı Çapati",
+          "translations": {
+            "name": {
+              "tr": "Nutellalı Çapati",
+              "en": "Nutella Chapati",
+              "ar": "جباتي نوتيلا"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/nutella-chapati.webp"
+        },
+        {
+          "name": "Sade Çapati",
+          "translations": {
+            "name": {
+              "tr": "Sade Çapati",
+              "en": "Plain Chapati",
+              "ar": "جباتي سادة"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/plain-chapati.webp"
+        },
+        {
+          "name": "Sade Peynirli Çapati",
+          "translations": {
+            "name": {
+              "tr": "Sade Peynirli Çapati",
+              "en": "Plain Cheese Chapati",
+              "ar": "جباتي جبن سادة"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/cheese-chapati.webp"
+        },
+        {
+          "name": "İsteğe Göre Çapati",
+          "translations": {
+            "name": {
+              "tr": "İsteğe Göre Çapati",
+              "en": "Custom Chapati",
+              "ar": "جباتي حسب الطلب"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/custom-chapati.webp"
+        }
+      ]
+    },
+    {
+      "id": "specials",
+      "name": "Özel Tabaklar",
+      "emoji": "🍽️",
+      "translations": {
+        "name": {
+          "tr": "Özel Tabaklar",
+          "en": "House Specials",
+          "ar": "الأطباق المميزة"
+        }
+      },
+      "items": [
+        {
+          "name": "Karak Time Özel Tabağı",
+          "translations": {
+            "name": {
+              "tr": "Karak Time Özel Tabağı",
+              "en": "Karak Time Special",
+              "ar": "طبق كرك تايم المميز"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/karak-time-special.webp"
+        },
+        {
+          "name": "Patatesli Börek",
+          "translations": {
+            "name": {
+              "tr": "Patatesli Börek",
+              "en": "Potato Börek Rolls",
+              "ar": "بورك البطاطا"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/potato-borek.webp"
+        },
+        {
+          "name": "Patates Kızartması",
+          "translations": {
+            "name": {
+              "tr": "Patates Kızartması",
+              "en": "French Fries",
+              "ar": "بطاطا مقلية"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/french-fries.webp"
+        }
+      ]
+    },
+    {
+      "id": "salads",
+      "name": "Salatalar",
+      "emoji": "🥗",
+      "translations": {
+        "name": {
+          "tr": "Salatalar",
+          "en": "Salads",
+          "ar": "السلطات"
+        }
+      },
+      "items": [
+        {
+          "name": "Günlük Salata",
+          "translations": {
+            "name": {
+              "tr": "Günlük Salata",
+              "en": "Daily Salad",
+              "ar": "سلطة يومية"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/daily-salad.webp"
+        },
+        {
+          "name": "Şark Salatası",
+          "translations": {
+            "name": {
+              "tr": "Şark Salatası",
+              "en": "Oriental Salad",
+              "ar": "سلطة شرقية"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/oriental-salad.webp"
+        }
+      ]
+    },
+    {
+      "id": "hot-drinks",
+      "name": "Sıcak İçecekler",
+      "emoji": "☕",
+      "translations": {
+        "name": {
+          "tr": "Sıcak İçecekler",
+          "en": "Hot Drinks",
+          "ar": "المشروبات الساخنة"
+        }
+      },
+      "items": [
+        {
+          "name": "Karak Çayı",
+          "translations": {
+            "name": {
+              "tr": "Karak Çayı",
+              "en": "Karak Tea",
+              "ar": "شاي كرك"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/karak-tea.webp"
+        },
+        {
+          "name": "Türk Kahvesi",
+          "translations": {
+            "name": {
+              "tr": "Türk Kahvesi",
+              "en": "Turkish Coffee",
+              "ar": "قهوة تركية"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/turkish-coffee.webp"
+        },
+        {
+          "name": "Çay",
+          "translations": {
+            "name": {
+              "tr": "Çay",
+              "en": "Tea",
+              "ar": "شاي"
+            }
+          },
+          "price": "",
+          "available": true,
+          "imageUrl": "/media/karaktime/tea.webp"
+        }
+      ]
+    },
+    {
+      "id": "cold-drinks",
+      "name": "Soğuk İçecekler",
+      "emoji": "🥤",
+      "translations": {
+        "name": {
+          "tr": "Soğuk İçecekler",
+          "en": "Cold Drinks",
+          "ar": "المشروبات الباردة"
+        }
+      },
+      "items": [
+        {
+          "name": "Coca-Cola",
+          "translations": {
+            "name": {
+              "tr": "Coca-Cola",
+              "en": "Coca-Cola",
+              "ar": "كوكا كولا"
+            }
+          },
+          "price": "",
+          "available": true
+        },
+        {
+          "name": "Fanta",
+          "translations": {
+            "name": {
+              "tr": "Fanta",
+              "en": "Fanta",
+              "ar": "فانتا"
+            }
+          },
+          "price": "",
+          "available": true
+        },
+        {
+          "name": "Sprite",
+          "translations": {
+            "name": {
+              "tr": "Sprite",
+              "en": "Sprite",
+              "ar": "سبرايت"
+            }
+          },
+          "price": "",
+          "available": true
+        },
+        {
+          "name": "Red Bull",
+          "translations": {
+            "name": {
+              "tr": "Red Bull",
+              "en": "Red Bull",
+              "ar": "ريد بول"
+            }
+          },
+          "price": "",
+          "available": true
+        },
+        {
+          "name": "Su",
+          "translations": {
+            "name": {
+              "tr": "Su",
+              "en": "Water",
+              "ar": "مياه"
+            }
+          },
+          "price": "",
+          "available": true
+        },
+        {
+          "name": "Soda",
+          "translations": {
+            "name": {
+              "tr": "Soda",
+              "en": "Mineral Water",
+              "ar": "صودا"
+            }
+          },
+          "price": "",
+          "available": true
+        }
+      ]
+    }
+  ]
+}

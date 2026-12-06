@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const menu = JSON.parse(await readFile(new URL('../menus/karaktime/menu.json', import.meta.url), 'utf8'));
+const url = new URL(process.env.AURA_TEST_URL || 'http://127.0.0.1:8385/karaktime.html');
+url.searchParams.set('src', 'qr');
+url.searchParams.set('t', '6');
+const proxy = process.env.AURA_TEST_PROXY ? { server: process.env.AURA_TEST_PROXY } : undefined;
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, proxy, args: ['--no-sandbox'] });
+
+try {
+  const products = menu.categories.flatMap(({ items }) => items);
+  assert.equal(menu.categories.length, 8);
+  assert.equal(products.length, 31);
+  assert.equal(new Set(products.filter(({ imageUrl }) => imageUrl).map(({ imageUrl }) => imageUrl)).size, 25);
+  assert.ok(products.every(({ price }) => price === ''));
+
+  for (const viewport of [
+    {width: 375, height: 812}, {width: 412, height: 915}, {width: 768, height: 1024}, {width: 1440, height: 1000},
+  ]) {
+    const page = await browser.newPage({ viewport, isMobile: viewport.width < 500, reducedMotion: 'reduce', ignoreHTTPSErrors: Boolean(proxy) });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('https://open.er-api.com/**', route => route.fulfill({ json: {} }));
+    await page.goto(url.href);
+    await page.locator('.d-kor .am-item').first().waitFor();
+    assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+    assert.equal(await page.locator('.am-title').textContent(), 'كرك تايم');
+    assert.equal(await page.locator('.am-cat').count(), 8);
+    assert.equal(await page.locator('.am-item').count(), 31);
+    assert.equal(await page.locator('.am-item .am-photo img').count(), 25);
+    assert.equal(await page.locator('.am-item--text').count(), 6);
+    assert.equal(await page.locator('.am-price, .am-demo-bar, [data-add], [data-lang="fr"]').count(), 0);
+    assert.equal(await page.locator('.am-logo-img').getAttribute('src'), menu.restaurant.logo);
+    assert.deepEqual(await page.locator('.am-quick a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')).sort()),
+      Object.values(menu.restaurant.links).sort());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+    if (process.env.SCREENSHOTS && viewport.width === 375) {
+      await page.locator('.am-logo-img').evaluate(img => img.decode());
+      await page.locator('.am-hero-img img').evaluate(img => img.decode());
+      await page.screenshot({path: `${process.env.SCREENSHOTS}/Karak-Time-Mobile.png`});
+    }
+    for (const img of await page.locator('.am-item img, .am-logo-img, .am-hero-img img').all()) {
+      await img.scrollIntoViewIfNeeded();
+      assert.ok(await img.evaluate(node => node.decode().then(() => node.naturalWidth > 0)));
+    }
+
+    const languages = ['en', 'tr', 'ar'];
+    for (const lang of languages) {
+      await page.locator(`[data-lang="${lang}"]`).click();
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
+      assert.deepEqual(await page.locator('.am-cat h2').allTextContents(), menu.categories.map(category => category.translations.name[lang]));
+      assert.deepEqual(await page.locator('.am-item-name').allTextContents(), products.map(product => product.translations.name[lang]));
+      if (process.env.SCREENSHOTS && viewport.width === 1440 && lang === 'en') {
+        await page.reload();
+        await page.locator(".am-title").waitFor();
+        await page.locator('[data-lang="en"]').click();
+        await page.locator('.am-hero-img img').evaluate(img => img.decode());
+        await page.screenshot({path: `${process.env.SCREENSHOTS}/Karak-Time-Desktop.png`});
+      }
+    }
+    await page.locator('.am-item-hit').first().click();
+    await page.locator('.am-sheet h2').waitFor();
+    assert.equal(await page.locator('.am-sheet .am-price').count(), 0);
+    await page.locator('.am-sheet-x').click();
+    await page.locator('.am-sheet').waitFor({state:'detached'});
+    await page.locator('[data-act="share"]').click();
+    await page.locator('.am-qr svg').waitFor();
+    assert.equal(await page.locator('.am-share .am-url').textContent(), url.href);
+    assert.deepEqual(errors, []);
+    console.log(`Kor verified at ${viewport.width} × ${viewport.height}`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -543,3 +543,10 @@ h1,h2,h3{margin:0;font-family:var(--f-display);line-height:1.02;letter-spacing:-
 .am-order-options{display:grid;gap:.5rem;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;padding:12px}
 .am-order-options label{display:flex;align-items:center;gap:8px}
 .am-order-options input{accent-color:var(--a)}
+
+.am-brand-subtitle{margin:.05em 0 .5em;font:600 clamp(1.1rem,2vw,1.65rem)/1.3 var(--f-body)}
+.am-brand-type{margin:.15em 0;font-weight:650}
+.am-item--text .am-item-body{padding-block:18px}
+.am-sheet-photo:empty{display:none}
+
+.am-qr svg{display:block;width:200px;max-width:100%;height:auto}
