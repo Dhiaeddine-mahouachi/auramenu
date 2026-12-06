@@ -35,6 +35,7 @@ const html = shell.replace('<html lang="tr">', '<html lang="ar" dir="rtl">')
   .replace('<head>', '<head>\n  <base href="/">\n  <meta name="robots" content="noindex">')
   .replace('  <script defer src="menu-v2/engine.js', '  <script defer src="/karaktime-data.js"></script>\n  <script defer src="menu-v2/engine.js');
 await writeFile(join(assets, 'karaktime.html'), html);
+await writeFile(join(assets, 'index.html'), html);
 await writeFile(join(assets, 'karaktime-data.js'), `window.AURAMENU_CUSTOMER = ${JSON.stringify(menu)};\n`);
 await writeFile(join(assets, '_headers'), `/*
   X-Robots-Tag: noindex
@@ -44,6 +45,7 @@ await writeFile(join(assets, '_headers'), `/*
 `);
 await writeFile(join(output, 'wrangler.json'), JSON.stringify({
   name: 'auramenu-karaktime-staging', compatibility_date: '2026-10-30', workers_dev: true,
+  routes: [{ pattern: 'karaktime.auramenu.space', custom_domain: true }],
   assets: { directory: './assets', html_handling: 'drop-trailing-slash' },
 }, null, 2));
 process.stdout.write(output);
