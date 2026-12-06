@@ -102,3 +102,17 @@ test('rolling back the edge renderer leaves API and static paths operational', a
   env.PRETTY_MENU_ROUTES = 'true';
   assert.equal((await worker.fetch(new Request(url), env)).status, 200);
 });
+
+ test('staging builder clearly identifies test submissions; production is unchanged', async () => {
+  const { env } = fixture();
+  env.ASSETS.fetch = async () => new Response('<html><body><main>Builder</main></body></html>', {headers:{'Content-Type':'text/html'}});
+  const req = new Request('https://auramenu-staging.example.workers.dev/builder.html');
+  env.STAGING = 'true';
+  const stage = await worker.fetch(req, env);
+  const body = await stage.text();
+  assert.match(body, /TEST ENVIRONMENT/);
+  assert.match(body, /https:\/\/auramenu\.space\/builder\.html/);
+  assert.equal(stage.headers.get('cache-control'), 'no-store');
+  env.STAGING = 'false';
+  assert.doesNotMatch(await (await worker.fetch(new Request('https://auramenu.space/builder.html'), env)).text(), /TEST ENVIRONMENT/);
+});

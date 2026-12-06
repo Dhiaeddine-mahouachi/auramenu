@@ -77,6 +77,17 @@ async function route(request, env) {
         return Response.json({ error: 'Menu service is temporarily unavailable.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '30' } });
       }
     }
+    // Keep QA submissions isolated and make it impossible to mistake staging for the live builder.
+    if (env.STAGING === 'true' && request.method === 'GET' && /^\/(?:|builder|signin|studio|status|index)(?:\.html|\/)?$/.test(url.pathname)) {
+      const asset = await env.ASSETS.fetch(request);
+      if (!asset.ok || !(asset.headers.get('Content-Type') || '').includes('text/html')) return asset;
+      const source = await asset.text();
+      const notice = '<aside role="alert" style="position:sticky;top:0;z-index:2147483647;background:#fff1cc;color:#542b00;padding:12px 16px;font:600 14px/1.4 system-ui;text-align:center;border-bottom:2px solid #d97706">TEST ENVIRONMENT — requests here do not appear in the live admin dashboard. <a style="color:#542b00;text-decoration:underline" href="https://auramenu.space/builder.html">Create a real menu on AuraMenu</a>.</aside>';
+      const headers = new Headers(asset.headers);
+      headers.delete('Content-Length'); headers.delete('ETag'); headers.set('Cache-Control', 'no-store');
+      return { generated: new Response(source.replace(/<body\b[^>]*>/i, tag => tag + notice), { status: asset.status, headers }), source };
+    }
+
     if (env.PRETTY_MENU_ROUTES === 'false') {
       return env.ASSETS.fetch(request);
     }
