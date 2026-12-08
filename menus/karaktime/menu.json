@@ -78,7 +78,7 @@
               "ar": "كبسة لحم"
             }
           },
-          "price": "",
+          "price": "700",
           "available": true,
           "imageUrl": "/media/karaktime/beef-kabsa.webp"
         },
@@ -91,7 +91,7 @@
               "ar": "منسف بالجميد الكركي"
             }
           },
-          "price": "",
+          "price": "800",
           "available": true,
           "imageUrl": "/media/karaktime/mansaf.webp"
         },
@@ -104,7 +104,7 @@
               "ar": "مقلوبة لحم"
             }
           },
-          "price": "",
+          "price": "700",
           "available": true,
           "imageUrl": "/media/karaktime/beef-maqluba.webp"
         },
@@ -117,7 +117,7 @@
               "ar": "مبكبكة لحم"
             }
           },
-          "price": "",
+          "price": "600",
           "available": true,
           "imageUrl": "/media/karaktime/beef-mbakbaka.webp"
         }
@@ -144,7 +144,7 @@
               "ar": "كبسة دجاج"
             }
           },
-          "price": "",
+          "price": "550",
           "available": true,
           "imageUrl": "/media/karaktime/chicken-kabsa.webp"
         },
@@ -157,7 +157,7 @@
               "ar": "مقلوبة دجاج"
             }
           },
-          "price": "",
+          "price": "550",
           "available": true,
           "imageUrl": "/media/karaktime/chicken-maqluba.webp"
         },
@@ -170,7 +170,7 @@
               "ar": "مبكبكة دجاج"
             }
           },
-          "price": "",
+          "price": "350",
           "available": true,
           "imageUrl": "/media/karaktime/chicken-mbakbaka.webp"
         }
@@ -197,7 +197,7 @@
               "ar": "شكشوكة"
             }
           },
-          "price": "",
+          "price": "200",
           "available": true,
           "imageUrl": "/media/karaktime/shakshuka.webp"
         },
@@ -210,7 +210,7 @@
               "ar": "بيض بالطاوة"
             }
           },
-          "price": "",
+          "price": "180",
           "available": true,
           "imageUrl": "/media/karaktime/eggs-in-pan.webp"
         },
@@ -223,7 +223,7 @@
               "ar": "أومليت"
             }
           },
-          "price": "",
+          "price": "200",
           "available": true,
           "imageUrl": "/media/karaktime/omelette.webp"
         },
@@ -236,7 +236,7 @@
               "ar": "صحن حمص"
             }
           },
-          "price": "",
+          "price": "180",
           "available": true,
           "imageUrl": "/media/karaktime/hummus.webp"
         }
@@ -263,7 +263,7 @@
               "ar": "جباتي جبن وعسل"
             }
           },
-          "price": "",
+          "price": "220",
           "available": true,
           "imageUrl": "/media/karaktime/cheese-honey-chapati.webp"
         },
@@ -276,7 +276,7 @@
               "ar": "جباتي شكشوكة"
             }
           },
-          "price": "",
+          "price": "220",
           "available": true,
           "imageUrl": "/media/karaktime/shakshuka-chapati.webp"
         },
@@ -289,7 +289,7 @@
               "ar": "جباتي نوتيلا"
             }
           },
-          "price": "",
+          "price": "200",
           "available": true,
           "imageUrl": "/media/karaktime/nutella-chapati.webp"
         },
@@ -302,7 +302,7 @@
               "ar": "جباتي سادة"
             }
           },
-          "price": "",
+          "price": "100",
           "available": true,
           "imageUrl": "/media/karaktime/plain-chapati.webp"
         },
@@ -315,7 +315,7 @@
               "ar": "جباتي جبن سادة"
             }
           },
-          "price": "",
+          "price": "170",
           "available": true,
           "imageUrl": "/media/karaktime/cheese-chapati.webp"
         },
@@ -328,7 +328,7 @@
               "ar": "جباتي حسب الطلب"
             }
           },
-          "price": "",
+          "price": "250",
           "available": true,
           "imageUrl": "/media/karaktime/custom-chapati.webp"
         }
@@ -355,7 +355,7 @@
               "ar": "طبق كرك تايم المميز"
             }
           },
-          "price": "",
+          "price": "400",
           "available": true,
           "imageUrl": "/media/karaktime/karak-time-special.webp"
         },
@@ -368,7 +368,7 @@
               "ar": "بورك البطاطا"
             }
           },
-          "price": "",
+          "price": "180",
           "available": true,
           "imageUrl": "/media/karaktime/potato-borek.webp"
         },
@@ -381,7 +381,7 @@
               "ar": "بطاطا مقلية"
             }
           },
-          "price": "",
+          "price": "150",
           "available": true,
           "imageUrl": "/media/karaktime/french-fries.webp"
         }
@@ -408,7 +408,7 @@
               "ar": "سلطة يومية"
             }
           },
-          "price": "",
+          "price": "180",
           "available": true,
           "imageUrl": "/media/karaktime/daily-salad.webp"
         },
@@ -421,7 +421,7 @@
               "ar": "سلطة شرقية"
             }
           },
-          "price": "",
+          "price": "200",
           "available": true,
           "imageUrl": "/media/karaktime/oriental-salad.webp"
         }
@@ -448,7 +448,7 @@
               "ar": "شاي كرك"
             }
           },
-          "price": "",
+          "price": "90",
           "available": true,
           "imageUrl": "/media/karaktime/karak-tea.webp"
         },
@@ -461,7 +461,7 @@
               "ar": "قهوة تركية"
             }
           },
-          "price": "",
+          "price": "100",
           "available": true,
           "imageUrl": "/media/karaktime/turkish-coffee.webp"
         },
@@ -474,7 +474,7 @@
               "ar": "شاي"
             }
           },
-          "price": "",
+          "price": "45",
           "available": true,
           "imageUrl": "/media/karaktime/tea.webp"
         }
@@ -501,7 +501,7 @@
               "ar": "كوكا كولا"
             }
           },
-          "price": "",
+          "price": "80",
           "available": true,
           "imageUrl": "/media/karaktime/coca-cola.webp"
         },
@@ -514,7 +514,7 @@
               "ar": "فانتا"
             }
           },
-          "price": "",
+          "price": "80",
           "available": true,
           "imageUrl": "/media/karaktime/fanta.webp"
         },
@@ -527,7 +527,7 @@
               "ar": "سبرايت"
             }
           },
-          "price": "",
+          "price": "80",
           "available": true,
           "imageUrl": "/media/karaktime/sprite.webp"
         },
@@ -540,7 +540,7 @@
               "ar": "ريد بول"
             }
           },
-          "price": "",
+          "price": "150",
           "available": true,
           "imageUrl": "/media/karaktime/red-bull.webp"
         },
@@ -553,7 +553,7 @@
               "ar": "مياه"
             }
           },
-          "price": "",
+          "price": "30",
           "available": true,
           "imageUrl": "/media/karaktime/water.webp"
         },
@@ -566,7 +566,7 @@
               "ar": "صودا"
             }
           },
-          "price": "",
+          "price": "45",
           "available": true,
           "imageUrl": "/media/karaktime/mineral-water.webp"
         }
