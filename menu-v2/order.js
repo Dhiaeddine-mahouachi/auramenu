@@ -30,7 +30,7 @@
     let mode = stored.mode === "takeaway" ? "takeaway" : "dine-in";
     let selectedTable = typeof stored.table === "string" ? stored.table : table || "";
     const save = () => { try { sessionStorage.setItem(key, JSON.stringify({ lines, mode, table: selectedTable })); } catch {} };
-    const format = (amount, code) => new Intl.NumberFormat(language(), { style: "currency", currency: code }).format(amount);
+    const format = (amount, code) => new Intl.NumberFormat(language(), { style: "currency", currency: code, numberingSystem: "latn" }).format(amount);
     const estimate = line => {
       const { item, variant, extras } = options(line);
       const code = [variant?.currency, item.currency].find(intlCurrency) || fallbackCurrency;
