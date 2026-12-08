@@ -140,7 +140,7 @@
     if (item && item.priceText && !value) return esc(item.priceText);
     const rates = state.rates || FALLBACK_RATES;
     const conv = cur === base ? value : value * ((rates[cur] || 1) / (rates[base] || 1));
-    const n = new Intl.NumberFormat(state.lang === "ar" ? "ar-EG" : state.lang === "tr" ? "tr-TR" : state.lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: cur === base ? 0 : 2, minimumFractionDigits: cur === base ? 0 : 2 }).format(conv);
+    const n = new Intl.NumberFormat(state.lang === "ar" ? "ar-EG-u-nu-latn" : state.lang === "tr" ? "tr-TR" : state.lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: cur === base ? 0 : 2, minimumFractionDigits: cur === base ? 0 : 2 }).format(conv);
     const sym = CURRENCIES[cur] || cur;
     return `${cur === base ? "" : "≈ "}${cur === "TRY" || cur === "TND" ? `${n} ${sym}` : `${sym}${n}`}`;
   }
@@ -286,7 +286,7 @@
       return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt="" decoding="async" fetchpriority="low"></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
     }
     if (v === "board" || v === "minimal" || v === "magazine" || v === "frame") {
-      const date = new Intl.DateTimeFormat(state.lang === "ar" ? "ar" : state.lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+      const date = new Intl.DateTimeFormat(state.lang === "ar" ? "ar-u-nu-latn" : state.lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
       return `<header class="am-hero am-hero--${v}"><div class="am-hero-copy">${v === "magazine" ? `<p class="am-masthead"><span>${esc(t("menu"))}</span><span>${esc(date)}</span></p>` : ""}${v === "frame" ? '<span class="am-orn" aria-hidden="true"></span>' : ""}${head}${v === "frame" ? '<span class="am-orn am-orn--b" aria-hidden="true"></span>' : ""}${quickActions()}</div>${v === "magazine" && img ? `<figure class="am-hero-img" data-parallax><img src="${esc(img)}" alt=""></figure>` : ""}</header>`;
     }
     return `<header class="am-hero am-hero--${v}">${img ? `<figure class="am-hero-img"><img src="${esc(img)}" alt="" fetchpriority="high"></figure>` : ""}<div class="am-hero-copy">${head}${quickActions()}</div>${design.fx.includes("embers") ? '<canvas class="am-embers" aria-hidden="true"></canvas>' : ""}${design.fx.includes("waves") ? '<svg class="am-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q 150 0 300 30 T 600 30 T 900 30 T 1200 30 V60 H0z"/></svg>' : ""}</header>`;
