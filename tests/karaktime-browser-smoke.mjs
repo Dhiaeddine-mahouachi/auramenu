@@ -16,7 +16,7 @@ try {
   assert.equal(menu.categories.length, 8);
   assert.equal(products.length, 31);
   assert.equal(new Set(products.filter(({ imageUrl }) => imageUrl).map(({ imageUrl }) => imageUrl)).size, 31);
-  assert.ok(products.every(({ price }) => price === ''));
+  assert.ok(products.every(({ price }) => Number.isFinite(Number(price)) && Number(price) > 0));
 
   for (const viewport of [
     {width: 375, height: 812}, {width: 412, height: 915}, {width: 768, height: 1024}, {width: 1440, height: 1000},
@@ -53,7 +53,8 @@ try {
       return [style.backgroundColor, style.backgroundImage, getComputedStyle(node.querySelector('.am-item-name')).color];
     }), ['rgb(255, 255, 255)', 'none', 'rgb(42, 18, 10)']);
     await themeToggle.click();
-    assert.equal(await page.locator('.am-price, .am-demo-bar, [data-add], [data-lang="fr"]').count(), 0);
+    assert.equal(await page.locator('.am-item .am-price').count(), 31);
+    assert.equal(await page.locator('.am-demo-bar, [data-lang="fr"]').count(), 0);
     assert.equal(await page.locator('.am-logo-img').getAttribute('src'), menu.restaurant.logo);
     assert.deepEqual(await page.locator('.am-quick a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')).sort()),
       Object.values(menu.restaurant.links).sort());
@@ -78,7 +79,7 @@ try {
     }
     await page.locator('.am-item-hit').first().click();
     await page.locator('.am-sheet h2').waitFor();
-    assert.equal(await page.locator('.am-sheet .am-price').count(), 0);
+    assert.equal(await page.locator('.am-sheet .am-price').count(), 1);
     await page.locator('.am-sheet-x').click();
     await page.locator('.am-sheet').waitFor({state:'detached'});
     await page.locator('[data-act="share"]').click();
