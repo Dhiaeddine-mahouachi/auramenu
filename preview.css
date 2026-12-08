@@ -104,7 +104,7 @@ a.cart,
   position: fixed;
   z-index: 10;
   inset-inline-end: 12px;
-  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  inset-block-end: calc(82px + env(safe-area-inset-bottom));
   padding: 10px 16px;
   border: 1px solid #F5BD43;
   border-radius: 999px;

@@ -41,8 +41,6 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.65.2
           npx playwright install --with-deps chromium
-      - name: Test shared games under production CSP
-        run: node tests/game-browser-smoke.mjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Prepare public files
@@ -62,6 +60,8 @@ jobs:
             --exclude='_site/' \
             ./ _site/
           node tools/game-assets.mjs _site
+      - name: Test packaged games under production CSP
+        run: GAME_TEST_ASSETS=_site node tests/game-browser-smoke.mjs
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

@@ -37,6 +37,7 @@ jobs:
           node tests/studio-publish-browser-smoke.mjs
           node tests/commercial-browser-smoke.mjs
           node tests/edge-browser-smoke.mjs
+          node tests/game-browser-smoke.mjs
           BASE_URL=http://127.0.0.1:4173 node tests/auramenu-v2-browser.cjs
       - name: Preserve responsive preview screenshots
         if: always()
