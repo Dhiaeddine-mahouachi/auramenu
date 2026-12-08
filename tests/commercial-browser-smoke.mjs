@@ -66,6 +66,7 @@ try {
   });
   await page.goto(`${origin}/menu.html?slug=test-bistro&src=qr&t=12`);
   const frame = page.frameLocator("iframe");
+  await frame.locator("[data-category-card]").first().click();
   await frame.locator("[data-open]").first().click();
   assert.equal(await frame.locator("html").getAttribute("dir"), "rtl");
   await frame.locator("[data-order-variant]").selectOption("0");
@@ -120,6 +121,7 @@ try {
   await page.locator('[data-fr-field=name]').fill("Soupe du jour");
   await page.locator('[data-fr-field=description]').fill("Servie avec du pain");
   const preview = page.frameLocator("#templatePreview");
+  await preview.locator("[data-category-card]").first().click();
   await preview.locator('[data-lang=fr]').click();
   await preview.getByText("Soupe du jour", { exact: true }).first().waitFor();
   await page.reload();
@@ -145,6 +147,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-ik="price"]')?.value === "125");
   assert.equal(auriConfirmed, true);
   await page.goto(`${origin}/menu.html?slug=test-bistro`);
+  await page.frameLocator("iframe").locator("[data-category-card]").first().click();
   await page.frameLocator("iframe").locator('[data-lang=fr]').click();
   await page.frameLocator("iframe").getByText("Soupe de légumes", { exact: true }).first().waitFor();
   assert.ok(statsQueries.some(query => query.includes("from=2026-11-04")));
