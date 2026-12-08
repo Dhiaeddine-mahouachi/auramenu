@@ -76,6 +76,9 @@ try {
       assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
       assert.deepEqual(await page.locator('.am-cat h2').allTextContents(), menu.categories.map(category => category.translations.name[lang]));
       assert.deepEqual(await page.locator('.am-item-name').allTextContents(), products.map(product => product.translations.name[lang]));
+      const displayedPrices = await page.locator('.am-item .am-price').allTextContents();
+      assert.equal(displayedPrices.length, 31);
+      assert.ok(displayedPrices.every(price => /[0-9]/.test(price) && !/[\u0660-\u0669\u06f0-\u06f9]/.test(price)));
     }
     await page.locator('.am-item-hit').first().click();
     await page.locator('.am-sheet h2').waitFor();
