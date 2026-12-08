@@ -8,6 +8,7 @@
 (function () {
   "use strict";
 
+  const gameManagerUrl = new URL("games/game-manager.mjs?v=1", document.currentScript.src);
   const D = window.AURAMENU_DESIGNS;
   const DEMO = window.AURAMENU_DEMO;
   const params = new URLSearchParams(location.search);
@@ -473,11 +474,11 @@
   function toast(msg) { const el = $(".am-toast"); el.textContent = msg; el.classList.add("is-on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("is-on"), 3400); }
 
   /* ── Sheets (detail, cart, share, game) ──────────────────────────────── */
-  function sheet(html, cls = "") {
+  function sheet(html, cls = "", onClose) {
     const d = document.createElement("dialog"); d.className = `am-sheet ${cls}`;
     d.innerHTML = `<div class="am-sheet-in"><button class="am-sheet-x" aria-label="${t("close")}">${ico.x}</button>${html}</div>`;
     document.body.append(d); d.showModal(); document.documentElement.style.overflow = "hidden";
-    const close = () => { if (d.dataset.closing) return; d.dataset.closing = "1"; d.classList.add("is-closing"); setTimeout(() => { try { d.close(); } catch {} d.remove(); document.documentElement.style.overflow = ""; }, 200); };
+    const close = () => { if (d.dataset.closing) return; d.dataset.closing = "1"; onClose?.(); d.classList.add("is-closing"); setTimeout(() => { try { d.close(); } catch {} d.remove(); document.documentElement.style.overflow = ""; }, 200); };
     d.querySelector(".am-sheet-x").onclick = close; d.addEventListener("click", (e) => { if (e.target === d) close(); }); d.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
     d.close2 = close; return d;
   }
@@ -542,28 +543,53 @@
     if (window.QRCode) draw(); else { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"; s.onload = draw; document.head.append(s); }
     d.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(url); toast(t("copied")); } catch {} };
   }
+  // Standalone restaurant builds have no public menu wrapper to register the worker.
+  if (window.AURAMENU_CUSTOMER && !embedded && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/menu-sw.js").catch(() => {});
+  }
+
+  let gameDialog;
   function openGame() {
-    const d = sheet(`<div class="am-sheet-body am-games"><h2>${t("games")}</h2>
-      <button class="am-game-card am-game-card--chef" data-g="chef"><img src="am2/mascot-run.svg" alt="" width="64" height="64"><span><b>${t("chefTitle")}</b><small>${t("chefHint")}</small></span><em>${t("newBadge")}</em></button>
-      <button class="am-game-card" data-g="snake"><span class="am-game-ico">🐍</span><span><b>${t("gameTitle")}</b><small>${t("gameHint")}</small></span></button></div>`, "am-sheet--games");
-    d.querySelector('[data-g="chef"]').onclick = () => { d.close2(); setTimeout(openChefBuddy, 210); };
-    d.querySelector('[data-g="snake"]').onclick = () => { d.close2(); setTimeout(openSnake, 210); };
-  }
-  /* Chef Buddy runner: a self-contained page in an iframe (lazy, cached offline by menu-sw.js).
-     It posts {type:"auramenu-game", event:"close"} when the guest taps × / "Back to menu". */
-  function openChefBuddy() {
-    const src = `menu-v2/games/chef-buddy.html?lang=${encodeURIComponent(state.lang)}&r=${encodeURIComponent(tx(state.menu.businessName || state.menu.name || ""))}`;
-    const d = sheet(`<iframe class="am-chef-frame" src="${esc(src)}" title="${esc(t("chefTitle"))}" allow="autoplay"></iframe>`, "am-sheet--chef");
-    const frame = d.querySelector("iframe");
-    frame.addEventListener("load", () => { try { frame.contentWindow.focus(); } catch {} });
-    const onMsg = (e) => { if (e.source === frame.contentWindow && e.data && e.data.type === "auramenu-game" && e.data.event === "close") d.close2(); };
-    window.addEventListener("message", onMsg);
-    d.addEventListener("close", () => window.removeEventListener("message", onMsg));
-  }
-  function openSnake() {
-    const d = sheet(`<div class="am-sheet-body am-game"><h2>🐍 ${t("gameTitle")}</h2><p>${t("gameHint")}</p><div class="am-game-score"><span>${t("score")}: <b data-score>0</b></span><span>${t("best")}: <b data-best>0</b></span></div><canvas width="320" height="320" tabindex="0" aria-label="${t("gameTitle")}"></canvas><div class="am-game-pad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div><button class="am-btn2" data-restart>${t("restart")}</button></div>`, "am-sheet--game");
-    const start = () => window.AuraSnake && window.AuraSnake.start(d, { accent: design.accent, accent2: design.accent2, surface: getComputedStyle(document.documentElement).getPropertyValue("--surface"), text: getComputedStyle(document.documentElement).getPropertyValue("--text"), rtl: state.lang === "ar" });
-    if (window.AuraSnake) start(); else { const s = document.createElement("script"); s.src = "menu-v2/snake.js"; s.onload = start; document.head.append(s); }
+    if (!state.menu.gameEnabled || gameDialog?.isConnected) return;
+    const lang = state.lang;
+    const d = sheet('<div class="am-sheet-body am-games" data-game-panel></div>', "am-sheet--games", () => dispose?.());
+    gameDialog = d;
+    const panel = d.querySelector("[data-game-panel]");
+    let dispose;
+    let attempt = 0;
+    const open = async () => {
+      panel.replaceChildren();
+      panel.setAttribute("aria-busy", "true");
+      try {
+        const url = new URL(gameManagerUrl);
+        if (attempt++) url.searchParams.set("retry", attempt);
+        const manager = await import(url.href);
+        if (d.dataset.closing) return;
+        dispose = manager.mount(d, panel, {
+          lang,
+          restaurant: tx(state.menu.businessName || state.menu.name || ""),
+          close: d.close2,
+          theme: {
+            accent: design.accent,
+            accent2: design.accent2,
+            surface: getComputedStyle(document.documentElement).getPropertyValue("--surface"),
+          },
+        });
+      } catch {
+        if (d.dataset.closing) return;
+        panel.removeAttribute("aria-busy");
+        const error = document.createElement("p");
+        error.setAttribute("role", "alert");
+        error.textContent = { en: "Games are temporarily unavailable.", tr: "Oyunlar geçici olarak kullanılamıyor.", fr: "Les jeux sont temporairement indisponibles.", ar: "الألعاب غير متاحة مؤقتًا." }[lang];
+        const retry = document.createElement("button");
+        retry.className = "am-btn2";
+        retry.textContent = t("restart");
+        retry.onclick = open;
+        panel.replaceChildren(error, retry);
+        console.warn("[AuraMenu games] manager-unavailable");
+      }
+    };
+    open();
   }
 
   /* ── Wiring ──────────────────────────────────────────────────────────── */
