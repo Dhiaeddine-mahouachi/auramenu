@@ -1,6 +1,6 @@
 /* AuraMenu 2.0 — shared menu engine.
-   One engine renders all 25 designs with the same features:
-   mobile menu · QR/NFC · categories · photos · descriptions & prices · product detail sheet ·
+   One engine renders all collection designs with the same features:
+   mobile menu · QR/NFC · categories · photos · descriptions & prices · product pages ·
    WhatsApp ordering · search · address & hours · multiple currencies · TR/EN/AR FR ·
    single light/dark toggle · Google Maps directions · Google review · social links ·
    ingredients & allergens · availability · food-themed Snake game.
@@ -13,6 +13,7 @@
   const params = new URLSearchParams(location.search);
   const design = D.byId[params.get("design")] || D.designs[0];
   const embedded = params.get("embedded") === "1";
+  const routeWindow = params.get("public") === "1" && embedded && parent !== window && document.referrer && new URL(document.referrer).origin === location.origin ? parent : window;
   const inGallery = params.get("gallery") === "1";
   let advancedOrder = null;
   let guestMenu = null;
@@ -46,7 +47,13 @@
     currency: store.get("am2-currency") || "",
     rates: null, cart: new Map(), query: "", menu: null, demo: true,
   };
-  const t = (k) => UI[state.lang][k] ?? UI.en[k];
+  const navigationCopy = {
+    en: { categories: "Categories", products: "{n} items", previous: "Previous item", next: "Next item", missingPrice: "Ask staff for price", missingPage: "This menu page is unavailable.", variants: "Sizes and variants", extras: "Extras", credits: "Photo credits" },
+    tr: { categories: "Kategoriler", products: "{n} ürün", previous: "Önceki ürün", next: "Sonraki ürün", missingPrice: "Fiyatı personele sorun", missingPage: "Bu menü sayfası kullanılamıyor.", variants: "Boyutlar ve seçenekler", extras: "Ekstralar", credits: "Fotoğraf kaynakları" },
+    ar: { categories: "الأقسام", products: "{n} أصناف", previous: "الصنف السابق", next: "الصنف التالي", missingPrice: "اسأل الموظفين عن السعر", missingPage: "هذه الصفحة من القائمة غير متاحة.", variants: "الأحجام والخيارات", extras: "الإضافات", credits: "مصادر الصور" },
+    fr: { categories: "Catégories", products: "{n} articles", previous: "Article précédent", next: "Article suivant", missingPrice: "Demandez le prix au personnel", missingPage: "Cette page du menu est indisponible.", variants: "Tailles et variantes", extras: "Suppléments", credits: "Crédits photo" },
+  };
+  const t = (k) => UI[state.lang][k] ?? navigationCopy[state.lang][k] ?? UI.en[k];
   const tx = (v) => (v && typeof v === "object" ? v[state.lang] || v.en || v.tr || "" : v || "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const $ = (s, r = document) => r.querySelector(s);
@@ -85,30 +92,47 @@
     if (r.video && r.video.src && !(raw.video && (raw.video.src || typeof raw.video === "string"))) out.video = { src: r.video.src, poster: r.video.poster || "" };
     else if (vid && !(raw.video && (raw.video.src || typeof raw.video === "string"))) out.video = { src: vid, poster: [r.coverSmall, r.cover].find((u) => u && !isVideo(u)) || "" };
     if (!raw.theme && (d.accent || d.primary || d.background)) out.theme = { accent: d.accent || d.primary || "", mode: d.background && /^#[0-9a-f]{6}$/i.test(d.background) ? (lum(d.background) < 0.35 ? "dark" : "light") : "" };
-    out.toggles = { images: d.images !== false, prices: d.prices !== false, information: d.information !== false, socials: d.socials !== false, play: d.play !== false };
+    out.cover = [d.cover, r.coverSmall, r.cover, raw.cover].find(url => url && !isVideo(url)) || "";
+    out.toggles = { ...raw.toggles };
+    for (const key of ["images", "categoryImages", "prices", "information", "socials", "play"]) {
+      if (typeof d[key] === "boolean") out.toggles[key] = d[key];
+    }
     if (d.play === false) out.gameEnabled = false;
     return out;
   }
   function normalize(raw, demo) {
     raw = fromApi(raw || {});
-    const cats = (raw.categories || []).map((c, ci) => ({
-      id: c.id || `c${ci}`, icon: c.icon || c.emoji || "🍽️", name: c.name || `${t("menu")} ${ci + 1}`,
-      items: (c.items || []).map((it, ii) => ({
-        id: `${c.id || "c" + ci}-${ii}`, orderKey: `c${ci}-${ii}`,
-        variants: Array.isArray(it.variants) ? it.variants : [], extras: Array.isArray(it.extras) ? it.extras : [],
-        currency: it.currency, discountPrice: it.discountPrice, name: (it.translations && it.translations.name && Object.keys(it.translations.name).length ? { ...it.translations.name, tr: it.translations.name.tr || it.name, en: it.translations.name.en || it.name } : null) || it.name || "", desc: (it.translations && it.translations.description && Object.keys(it.translations.description).length ? { tr: it.description, en: it.description, ...it.translations.description } : null) || (it.desc ?? it.description ?? ""),
-        price: typeof it.price === "number" ? it.price : parseFloat(String(it.price || "").replace(/[^\d.,]/g, "").replace(",", ".")) || 0,
-        priceText: typeof it.price === "string" ? it.price : "",
-        img: it.img || it.imageUrl || it.imageSmall || "", ingredients: Array.isArray(it.ingredients) ? { tr: it.ingredients.map((v) => tx(v)).join(", "), en: it.ingredients.map((v) => (v && v.en) || tx(v)).join(", "), ar: it.ingredients.map((v) => (v && v.ar) || tx(v)).join(", ") } : it.ingredients || "", allergens: Array.isArray(it.allergens) ? it.allergens.map((a) => (typeof a === "object" ? a.en || a.tr || "" : String(a))).map((a) => a.trim().toLowerCase()).filter(Boolean) : [],
-        available: it.available === undefined ? true : it.available, video: safeVideo(it.video || it.videoUrl), tags: it.tags || [...(it.featured || it.bestseller ? ["chef"] : []), ...(it.seasonal ? ["new"] : [])],
-      })),
-    }));
+    function normalizeCategories(categories, ancestors = [], indexes = []) {
+      return (categories || []).flatMap((c, ci) => {
+        if (c.visible === false) return [];
+        const positions = [...indexes, ci];
+        const fragment = (value, fallback) => String(value || fallback);
+        const ids = [...ancestors, fragment(c.id, ci.toString())];
+        const id = ids.map(encodeURIComponent).join("/");
+        const category = {
+          id, ancestors, icon: c.icon || c.emoji || "🍽️", name: c.translations?.name || c.name || `${t("menu")} ${ci + 1}`,
+          image: c.imageData || c.imageUrl || c.img || "", description: c.translations?.description || c.description || "",
+          items: (c.items || []).map((it, ii) => ({
+            id: `${id}/${encodeURIComponent(fragment(it.id, ii.toString()))}`, orderKey: `c${positions.join(".")}-${ii}`,
+            variants: Array.isArray(it.variants) ? it.variants : [], extras: Array.isArray(it.extras) ? it.extras : [],
+            currency: it.currency, discountPrice: it.discountPrice, name: (it.translations && it.translations.name && Object.keys(it.translations.name).length ? { ...it.translations.name, tr: it.translations.name.tr || it.name, en: it.translations.name.en || it.name } : null) || it.name || "", desc: (it.translations && it.translations.description && Object.keys(it.translations.description).length ? { tr: it.description, en: it.description, ...it.translations.description } : null) || (it.desc ?? it.description ?? ""),
+            price: parseMenuPrice(it.price),
+            priceText: typeof it.price === "string" ? it.price : "",
+            img: it.img || it.imageUrl || it.imageSmall || "", ingredients: Array.isArray(it.ingredients) ? { tr: it.ingredients.map((v) => tx(v)).join(", "), en: it.ingredients.map((v) => (v && v.en) || tx(v)).join(", "), ar: it.ingredients.map((v) => (v && v.ar) || tx(v)).join(", ") } : it.ingredients || "", allergens: Array.isArray(it.allergens) ? it.allergens.map((a) => (typeof a === "object" ? a.en || a.tr || "" : String(a))).map((a) => a.trim().toLowerCase()).filter(Boolean) : [],
+            available: it.available, video: safeVideo(it.video || it.videoUrl), tags: it.tags || [...(it.featured || it.bestseller ? ["chef"] : []), ...(it.seasonal ? ["new"] : [])],
+          })),
+          children: normalizeCategories(c.subcategories, ids, positions),
+        };
+        return [category];
+      });
+    }
+    const cats = normalizeCategories(raw.categories);
     return {
       demo, businessName: raw.businessName || "AuraMenu", tagline: raw.tagline || raw.description || "",
       address: raw.address || "", hours: raw.hours || null, hoursText: raw.openingHours || "",
-      whatsapp: String(raw.whatsapp || "").replace(/\D/g, ""), phone: raw.phone || "", currency: CURRENCIES[raw.currency] ? raw.currency : "TRY",
+      whatsapp: String(raw.whatsapp || "").replace(/\D/g, ""), phone: raw.phone || raw.businessPhone || "", currency: CURRENCIES[raw.currency] ? raw.currency : "TRY",
       mapsQuery: raw.mapsQuery || tx(raw.address) || raw.businessName || "", reviewUrl: raw.reviewUrl || "", mapsUrl: raw.mapsUrl || "",
-      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", gameEnabled: raw.gameEnabled !== false, categories: cats,
+      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", cover: raw.cover, gameEnabled: raw.gameEnabled !== false, categories: cats,
     };
   }
 
@@ -125,12 +149,18 @@
       if (j && j.rates) { state.rates = { TRY: 1, USD: j.rates.USD, EUR: j.rates.EUR, TND: j.rates.TND }; store.set("am2-rates", JSON.stringify({ at: Date.now(), rates: state.rates })); }
     } catch { /* offline: fall back */ }
   }
+  function parseMenuPrice(value) {
+    const text = String(value ?? "").trim()
+      .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632))
+      .replace("٫", ".").replace(/^(?:₺|€|\$)\s*|\s*(?:TRY|TL|EUR|USD|TND|₺|€|\$)$/gi, "");
+    return /^\d{1,7}(?:[.,]\d{1,3})?$/.test(text) ? Number(text.replace(",", ".")) : null;
+  }
   function money(value, item) {
-    const base = state.menu.currency, cur = state.currency || base;
-    if (item && item.priceText && !value) return esc(item.priceText);
+    const base = item?.currency || state.menu.currency, cur = state.currency || base;
+    if (value === null) return esc(t("missingPrice"));
     const rates = state.rates || FALLBACK_RATES;
     const conv = cur === base ? value : value * ((rates[cur] || 1) / (rates[base] || 1));
-    const n = new Intl.NumberFormat(state.lang === "ar" ? "ar-EG" : state.lang === "tr" ? "tr-TR" : state.lang === "fr" ? "fr-FR" : "en-US", { maximumFractionDigits: cur === base ? 0 : 2, minimumFractionDigits: cur === base ? 0 : 2 }).format(conv);
+    const n = new Intl.NumberFormat(state.lang === "ar" ? "ar-EG" : state.lang === "tr" ? "tr-TR" : state.lang === "fr" ? "fr-FR" : "en-US", { numberingSystem: "latn", maximumFractionDigits: cur === base ? 3 : 2, minimumFractionDigits: cur === base ? 0 : 2 }).format(conv);
     const sym = CURRENCIES[cur] || cur;
     return `${cur === base ? "" : "≈ "}${cur === "TRY" || cur === "TND" ? `${n} ${sym}` : `${sym}${n}`}`;
   }
@@ -195,12 +225,13 @@
 
   /* ── Render helpers ──────────────────────────────────────────────────── */
   function availability(it) {
+    if (it.available === undefined) return "";
     if (it.available === false) return `<span class="am-avail is-out"><i></i>${t("soldOut")}</span>`;
     if (it.available === "limited") return `<span class="am-avail is-low"><i></i>${t("limited")}</span>`;
     return `<span class="am-avail is-on"><i></i>${t("available")}</span>`;
   }
   const tags = (it) => (it.tags || []).filter((k) => UI.en.tags[k]).map((k) => `<span class="am-tag am-tag--${k}">${t("tags")[k]}</span>`).join("");
-  function photo(it, cat, cls = "am-photo") {
+  function photo(it, cat, cls = "am-photo", eager = false) {
     let sizes = "";
     if (it.img) {
       try {
@@ -214,27 +245,28 @@
         }
       } catch {}
     }
-    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" loading="lazy" decoding="async" fetchpriority="low"></div>`;
+    if (it.img) return `<div class="${cls}"><img src="${esc(it.img)}"${sizes} alt="${esc(tx(it.name))}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div>`;
     const initials = tx(it.name).split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("");
     return `<div class="${cls} am-photo--none" aria-hidden="true"><span class="am-ph-icon">${esc(cat.icon)}</span><span class="am-ph-init">${esc(initials)}</span></div>`;
   }
   function itemCard(it, cat, idx) {
     const out = it.available === false;
     return `<article class="am-item${out ? " is-out" : ""}" data-item="${esc(it.id)}" style="--i:${idx}">
-      <button class="am-item-hit" data-open="${esc(it.id)}" aria-label="${esc(tx(it.name))}"></button>
+      <a class="am-item-hit" data-open="${esc(it.id)}" data-route ${linkAttrs("product", it.id)} aria-label="${esc(tx(it.name))}"></a>
       ${photo(it, cat)}
       <div class="am-item-body">
         <div class="am-item-top"><h3 class="am-item-name">${esc(tx(it.name))}</h3><span class="am-leader" aria-hidden="true"></span><b class="am-price">${money(it.price, it)}</b></div>
         ${tx(it.desc) ? `<p class="am-item-desc">${esc(tx(it.desc))}</p>` : ""}
         <div class="am-item-meta">${availability(it)}${tags(it)}${it.allergens.length ? `<span class="am-al-mini" title="${esc(t("allergens"))}">${it.allergens.slice(0, 4).map((a) => ALLERGENS[a]?.i || "").join("")}</span>` : ""}</div>
       </div>
-      <button class="am-add" data-add="${esc(it.id)}" ${out ? "disabled" : ""} aria-label="${esc(t("add"))}: ${esc(tx(it.name))}">+</button>
+      ${canOrder(it) ? `<button class="am-add" data-add="${esc(it.id)}" ${out ? "disabled" : ""} aria-label="${esc(t("add"))}: ${esc(tx(it.name))}">+</button>` : ""}
     </article>`;
   }
 
   function heroPhoto() {
-    for (const c of state.menu.categories) for (const it of c.items) if (it.img && (it.tags || []).includes("chef")) return it.img;
-    for (const c of state.menu.categories) for (const it of c.items) if (it.img) return it.img;
+    if (state.menu.cover) return state.menu.cover;
+    for (const c of allCategories()) for (const it of c.items) if (it.img && (it.tags || []).includes("chef")) return it.img;
+    for (const c of allCategories()) for (const it of c.items) if (it.img) return it.img;
     return "";
   }
   function statusPill() {
@@ -258,13 +290,13 @@
     const m = state.menu, name = esc(tx(m.businessName)), tag = esc(tx(m.tagline)), img = heroPhoto(), v = design.hero;
     const logo = m.logo ? `<img class="am-logo-img" src="${esc(m.logo)}" alt="">` : "";
     const head = `${logo}<p class="am-kicker">${statusPill()}</p><h1 class="am-title">${name}</h1>${tag ? `<p class="am-tagline">${tag}</p>` : ""}`;
-    if (v === "orbit") {
-      const pics = []; m.categories.forEach((c) => c.items.forEach((it) => it.img && pics.length < 8 && pics.push(it.img)));
+    if (v === "orbit" && img) {
+      const pics = []; m.categories.forEach((c) => c.items.forEach((it) => it.img && pics.length < 4 && pics.push(it.img)));
       return `<header class="am-hero am-hero--orbit"><div class="am-orbit" aria-hidden="true">${pics.map((p, i) => `<span style="--k:${i};--n:${pics.length}"><img src="${esc(p)}" alt="" decoding="async" fetchpriority="low"></span>`).join("")}</div><div class="am-hero-copy">${head}${quickActions()}</div></header>`;
     }
     if (v === "board" || v === "minimal" || v === "magazine" || v === "frame") {
       const date = new Intl.DateTimeFormat(state.lang === "ar" ? "ar" : state.lang, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-      return `<header class="am-hero am-hero--${v}"><div class="am-hero-copy">${v === "magazine" ? `<p class="am-masthead"><span>${esc(t("menu"))}</span><span>${esc(date)}</span></p>` : ""}${v === "frame" ? '<span class="am-orn" aria-hidden="true"></span>' : ""}${head}${v === "frame" ? '<span class="am-orn am-orn--b" aria-hidden="true"></span>' : ""}${quickActions()}</div>${v === "magazine" && img ? `<figure class="am-hero-img" data-parallax><img src="${esc(img)}" alt=""></figure>` : ""}</header>`;
+      return `<header class="am-hero am-hero--${v}"><div class="am-hero-copy">${v === "magazine" ? `<p class="am-masthead"><span>${esc(t("menu"))}</span><span>${esc(date)}</span></p>` : ""}${v === "frame" ? '<span class="am-orn" aria-hidden="true"></span>' : ""}${head}${v === "frame" ? '<span class="am-orn am-orn--b" aria-hidden="true"></span>' : ""}${quickActions()}</div>${img ? `<figure class="am-hero-img" data-parallax><img src="${esc(img)}" alt=""></figure>` : ""}</header>`;
     }
     return `<header class="am-hero am-hero--${v}">${img ? `<figure class="am-hero-img"><img src="${esc(img)}" alt="" fetchpriority="high"></figure>` : ""}<div class="am-hero-copy">${head}${quickActions()}</div>${design.fx.includes("embers") ? '<canvas class="am-embers" aria-hidden="true"></canvas>' : ""}${design.fx.includes("waves") ? '<svg class="am-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q 150 0 300 30 T 600 30 T 900 30 T 1200 30 V60 H0z"/></svg>' : ""}</header>`;
   }
@@ -286,7 +318,7 @@
   function topbar() {
     const curs = Object.keys(CURRENCIES).map((c) => `<option value="${c}" ${c === (state.currency || state.menu.currency) ? "selected" : ""}>${c}</option>`).join("");
     return `<div class="am-top">
-      <a class="am-brandmini" href="#top">${esc(tx(state.menu.businessName))}</a>
+      <a class="am-brandmini" data-route ${linkAttrs("home")}>${esc(tx(state.menu.businessName))}</a>
       <div class="am-top-tools">
         <button class="am-icon-btn" data-act="search" aria-label="${t("search")}">${ico.search}</button>
         <div class="am-langs" role="group" aria-label="${t("language")}">${LANGS.map((l) => `<button data-lang="${l}" aria-pressed="${l === state.lang}">${l.toUpperCase()}</button>`).join("")}${PLANNED_LANGS.map((l) => `<button disabled title="${t("soon")}">${l.toUpperCase()}<small>${t("soon")}</small></button>`).join("")}</div>
@@ -296,20 +328,95 @@
     </div>`;
   }
 
-  function nav() {
-    const v = design.nav;
-    return `<nav class="am-nav am-nav--${v}" aria-label="${t("menu")}"><div class="am-nav-track">${state.menu.categories.map((c, i) => `<a href="#cat-${esc(c.id)}" data-cat="${esc(c.id)}">${v === "numbered" ? `<small>${String(i + 1).padStart(2, "0")}</small>` : ""}${v === "tiles" || v === "pills" ? `<span class="am-nav-ico">${esc(c.icon)}</span>` : ""}<span>${esc(tx(c.name))}</span></a>`).join("")}</div></nav>`;
+  const allCategories = (categories = state.menu.categories) => categories.flatMap(category => [category, ...allCategories(category.children)]);
+  function route() {
+    const hash = routeWindow.location.hash.slice(1);
+    const match = /^(category|product)\/(.+)$/.exec(hash);
+    if (!match && hash.startsWith("cat-")) return { type: "category", id: hash.slice(4) };
+    return match ? { type: match[1], id: match[2] } : { type: "home" };
   }
+  function routeHref(type, id) {
+    const url = new URL(routeWindow.location.href);
+    url.hash = type === "home" ? "" : `${type}/${id}`;
+    return url.href;
+  }
+  function linkAttrs(type, id) {
+    return `href="${esc(routeHref(type, id))}"${routeWindow !== window ? ' target="_top"' : ""}`;
+  }
+  function navigate(url) {
+    if (url === routeWindow.location.href && !state.query) return;
+    routeWindow.history.replaceState({ ...routeWindow.history.state, auraMenuScroll: scrollY, auraMenuQuery: state.query }, "");
+    routeWindow.history.pushState({}, "", url);
+    refreshRoute(true);
+  }
+  function refreshRoute(focus = false) {
+    if (!state.menu) return;
+    state.query = routeWindow.history.state?.auraMenuQuery || "";
+    render();
+    if (focus) $("#menu-main").focus({ preventScroll: true });
+    window.scrollTo({ top: routeWindow.history.state?.auraMenuScroll || 0, behavior: "instant" });
+    const selected = route();
+    const product = selected.type === "product" && findItem(selected.id)[0];
+    if (product) trackGuest("product", product.orderKey);
+  }
+  routeWindow.history.scrollRestoration = "manual";
+  let renderedUrl = routeWindow.location.href;
+  const onLocationChange = event => {
+    if (event.type === "hashchange" && renderedUrl === routeWindow.location.href) return;
+    refreshRoute(true);
+  };
+  routeWindow.addEventListener("popstate", onLocationChange);
+  routeWindow.addEventListener("hashchange", onLocationChange);
 
+  const findCategory = id => allCategories().find(category => category.id === id);
+  const countProducts = category => category.items.length + category.children.reduce((count, child) => count + countProducts(child), 0);
+  function categoryImage(category) {
+    if (category.image) return category.image;
+    if (state.menu.toggles.images === false) return "";
+    for (const child of allCategories([category])) {
+      const product = child.items.find(item => item.img);
+      if (product) return product.img;
+    }
+    return "";
+  }
+  function categoryCards(categories) {
+    return `<div class="am-category-grid am-category-grid--${design.nav}">${categories.map(category => {
+      const img = state.menu.toggles.categoryImages === false ? "" : categoryImage(category);
+      return `<a class="am-category-card" data-route data-category-card ${linkAttrs("category", category.id)}>
+        ${state.menu.toggles.categoryImages === false ? "" : photo({ img, name: category.name }, category, "am-category-photo")}
+        <span class="am-category-label"><b>${esc(tx(category.name))}</b><small>${esc(t("products").replace("{n}", countProducts(category)))}</small></span>
+        <span class="am-category-arrow" aria-hidden="true">›</span></a>`;
+    }).join("")}</div>`;
+  }
+  function breadcrumb(category, product) {
+    const parts = category.ancestors.map((_, index) => findCategory(category.ancestors.slice(0, index + 1).map(encodeURIComponent).join("/"))).filter(Boolean);
+    if (product) parts.push(category);
+    return `<nav class="am-route-nav" aria-label="${t("categories")}"><a data-route ${linkAttrs("home")}>${t("menu")}</a>${parts.map(part => `<a data-route ${linkAttrs("category", part.id)}>${esc(tx(part.name))}</a>`).join("")}</nav>`;
+  }
+  function productList(items) {
+    return `<div class="am-list am-list--${design.list}">${items.map(([item, category], index) => itemCard(item, category, index)).join("")}</div>`;
+  }
   function sections() {
     const q = state.query.trim().toLocaleLowerCase(state.lang);
-    let count = 0;
-    const html = state.menu.categories.map((c, ci) => {
-      const items = c.items.filter((it) => !q || [tx(it.name), tx(it.desc), tx(it.ingredients)].join(" ").toLocaleLowerCase(state.lang).includes(q));
-      count += items.length; if (!items.length) return "";
-      return `<section class="am-cat" id="cat-${esc(c.id)}" data-cat-section="${esc(c.id)}"><div class="am-cat-head"><span class="am-cat-num">${String(ci + 1).padStart(2, "0")}</span><span class="am-cat-ico" aria-hidden="true">${esc(c.icon)}</span><h2>${esc(tx(c.name))}</h2><span class="am-cat-count">${items.length}</span></div><div class="am-list am-list--${design.list}">${items.map((it, i) => itemCard(it, c, i)).join("")}</div></section>`;
-    }).join("");
-    return count ? html : `<p class="am-empty">${q ? t("noResults") : `🍽️<br>${t("preparing")}`}</p>`;
+    if (q) {
+      const matches = allCategories().flatMap(category => category.items.filter(item => [tx(item.name), tx(item.desc), tx(item.ingredients), tx(category.name)].join(" ").toLocaleLowerCase(state.lang).includes(q)).map(item => [item, category]));
+      return matches.length ? productList(matches) : `<p class="am-empty">${t("noResults")}</p>`;
+    }
+    const selected = route();
+    if (selected.type === "home") return state.menu.categories.length
+      ? `<h2 class="am-directory-title">${t("categories")}</h2>${categoryCards(state.menu.categories)}`
+      : `<p class="am-empty">${t("preparing")}</p>`;
+    if (selected.type === "product") {
+      const [item, category] = findItem(selected.id);
+      if (item) return productPage(item, category);
+    } else {
+      const category = findCategory(selected.id);
+      if (category) return `${breadcrumb(category, false)}<h1 class="am-route-title">${esc(tx(category.name))}</h1>
+        ${category.description ? `<p>${esc(tx(category.description))}</p>` : ""}
+        ${category.children.length ? categoryCards(category.children) : ""}
+        ${category.items.length ? productList(category.items.map(item => [item, category])) : ""}`;
+    }
+    return `<p class="am-empty">${t("missingPage")} <a data-route ${linkAttrs("home")}>${t("menu")}</a></p>`;
   }
 
   function info() {
@@ -331,27 +438,29 @@
   }
 
   function footer() {
-    return `<footer class="am-foot"><a href="https://auramenu.space" target="_blank" rel="noopener"><img src="am2/mark.svg" alt="" width="18" height="18">${t("powered")}</a></footer>`;
+    return `<footer class="am-foot"><a href="https://auramenu.space" target="_blank" rel="noopener"><img src="am2/mark.svg" alt="" width="18" height="18">${t("powered")}</a>${state.menu.demo ? `<a href="media/template-photos/credits.html" target="_blank" rel="noopener">${t("credits")}</a>` : ""}</footer>`;
   }
 
   function cartBar() {
     const n = advancedOrder ? advancedOrder.count() : [...state.cart.values()].reduce((a, b) => a + b, 0);
     return `<button class="am-cartbar${n ? " is-on" : ""}" data-act="cart" aria-live="polite">${ico.bag}<span>${t("order")}</span><b class="am-cart-n">${n}</b><span class="am-cart-total">${advancedOrder ? esc(advancedOrder.total()) : money(cartTotal())}</span></button>`;
   }
-  const findItem = (id) => { for (const c of state.menu.categories) for (const it of c.items) if (it.id === id) return [it, c]; return [null, null]; };
+  const findItem = (id) => { for (const c of allCategories()) for (const it of c.items) if (it.id === id) return [it, c]; return [null, null]; };
   const cartTotal = () => [...state.cart].reduce((s, [id, q]) => s + (findItem(id)[0]?.price || 0) * q, 0);
 
   /* ── Full render ─────────────────────────────────────────────────────── */
   function render() {
+    renderedUrl = routeWindow.location.href;
+    const home = route().type === "home";
     applyTheme();
     document.documentElement.lang = state.lang; document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
     document.title = `${tx(state.menu.businessName)} · ${t("menu")}`;
     const app = $("#app");
     app.className = `am-app d-${design.id} hero-${design.hero} list-${design.list} nav-${design.nav} motif-${design.motif}${design.upper ? " is-upper" : ""}${design.italic ? " is-italic" : ""}${design.card ? " card-" + design.card : ""} ${design.fx.map((f) => "fx-" + f).join(" ")}${["images", "prices", "information", "socials"].filter((k) => state.menu.toggles?.[k] === false).map((k) => " no-" + k).join("")}`;
-    app.innerHTML = `${state.menu.demo && !inGallery && !embedded ? `<div class="am-demo-bar"><span>${t("demo")} · AuraMenu</span><a href="gallery.html?template=${design.id}&lang=${state.lang}">${t("want")} →</a></div>` : ""}
-      ${topbar()}${stickers()}<div id="top"></div>${hero()}${marquee()}${videoBlock()}
+    app.innerHTML = `${state.menu.demo && (!embedded || inGallery) ? `<div class="am-demo-bar"><span>${t("demo")} · AuraMenu</span>${inGallery ? "" : `<a href="gallery.html?template=${design.id}&lang=${state.lang}">${t("want")} →</a>`}</div>` : ""}
+      ${topbar()}${home ? stickers() + hero() : ""}
       <div class="am-searchbox" hidden><label>${ico.search}<input type="search" placeholder="${esc(t("searchPh"))}" value="${esc(state.query)}" aria-label="${esc(t("search"))}"></label><button data-act="clear">${t("clear")}</button></div>
-      ${nav()}<main class="am-main" id="menu-main">${sections()}</main>${info()}${footer()}${cartBar()}
+      <main class="am-main" id="menu-main" tabindex="-1">${sections()}</main>${home ? marquee() + videoBlock() : ""}${info()}${footer()}${cartBar()}
       <div class="am-toast" role="status" aria-live="polite"></div>`;
     if (state.query) $(".am-searchbox").hidden = false;
     wire(); effects();
@@ -372,27 +481,31 @@
     d.querySelector(".am-sheet-x").onclick = close; d.addEventListener("click", (e) => { if (e.target === d) close(); }); d.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
     d.close2 = close; return d;
   }
-  function openItem(id) {
-    const [it, cat] = findItem(id); if (!it) return;
-    trackGuest("product", it.orderKey);
-    let qty = 1; const out = it.available === false;
-    const al = it.allergens.length ? it.allergens.map((a) => `<li>${ALLERGENS[a]?.i || "•"} ${ALLERGENS[a]?.[state.lang] || ALLERGENS[a]?.en || a}</li>`).join("") : `<li class="is-none">✓ ${t("noAllergens")}</li>`;
-    const d = sheet(`${it.video ? `<div class="am-sheet-photo"><video src="${esc(it.video)}" ${it.img ? `poster="${esc(it.img)}"` : ""} autoplay muted loop playsinline></video></div>` : photo(it, cat, "am-sheet-photo")}
-      <div class="am-sheet-body"><p class="am-sheet-cat">${esc(cat.icon)} ${esc(tx(cat.name))}</p><h2>${esc(tx(it.name))}</h2>
-      <div class="am-item-meta">${availability(it)}${tags(it)}</div>
-      ${tx(it.desc) ? `<p class="am-sheet-desc">${esc(tx(it.desc))}</p>` : ""}
-      ${tx(it.ingredients) ? `<h3>${t("ingredients")}</h3><p>${esc(tx(it.ingredients))}</p>` : ""}
-      <h3>${t("allergens")}</h3><ul class="am-allergens">${al}</ul>
-      ${advancedOrder && !out ? advancedOrder.optionsMarkup(it) : ""}
-      <div class="am-sheet-buy"><b class="am-price">${money(it.price, it)}</b>
-        <div class="am-qty" ${out ? "hidden" : ""}><button data-q="-1" aria-label="-">−</button><output>1</output><button data-q="1" aria-label="+">+</button></div>
-        <button class="am-btn2" data-addq ${out ? "disabled" : ""}>${out ? t("soldOut") : t("add")}</button></div>
-      ${state.currency && state.currency !== state.menu.currency ? `<p class="am-approx">${t("approx").replace("{base}", state.menu.currency)}</p>` : ""}</div>`, "am-sheet--item");
-    d.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { qty = Math.max(1, Math.min(20, qty + Number(b.dataset.q))); d.querySelector("output").textContent = qty; });
-    d.querySelector("[data-addq]").onclick = () => { if (addToCart(id, qty, d) !== false) d.close2(); };
+  const canOrder = item => Boolean((state.menu.demo || state.menu.whatsapp) && (item.price !== null || item.variants.length));
+  function openItem(id) { navigate(routeHref("product", id)); }
+  function productPage(item, category) {
+    const index = category.items.indexOf(item);
+    const neighbours = [[category.items[index - 1], "previous"], [category.items[index + 1], "next"]];
+    const allergens = item.allergens.map(a => `<li>${ALLERGENS[a]?.i || "•"} ${esc(ALLERGENS[a]?.[state.lang] || ALLERGENS[a]?.en || a)}</li>`).join("");
+    const orderable = canOrder(item) && item.available !== false;
+    const options = advancedOrder && orderable ? advancedOrder.optionsMarkup(item) : [["variants", item.variants], ["extras", item.extras]].map(([key, entries]) =>
+      entries.length ? `<h3>${t(key)}</h3><ul>${entries.map(option => `<li>${esc(tx(option.name))} <span class="am-price">${money(parseMenuPrice(option.price), option)}</span></li>`).join("")}</ul>` : "").join("");
+    return `${breadcrumb(category, true)}<article class="am-detail">
+      ${photo(item, category, "am-sheet-photo", true)}
+      <div class="am-sheet-body"><h1 class="am-route-title">${esc(tx(item.name))}</h1><b class="am-price">${money(item.price, item)}</b>
+      <div class="am-item-meta">${availability(item)}${tags(item)}</div>
+      ${tx(item.desc) ? `<p class="am-sheet-desc">${esc(tx(item.desc))}</p>` : ""}
+      ${tx(item.ingredients) ? `<h3>${t("ingredients")}</h3><p>${esc(tx(item.ingredients))}</p>` : ""}
+      ${allergens ? `<h3>${t("allergens")}</h3><ul class="am-allergens">${allergens}</ul>` : ""}
+      ${options}
+      ${item.video && state.menu.toggles.images !== false ? `<video class="am-product-video" src="${esc(item.video)}" controls playsinline preload="none"></video>` : ""}
+      ${orderable ? `<div class="am-sheet-buy"><div class="am-qty"><button data-q="-1" aria-label="−">−</button><output>1</output><button data-q="1" aria-label="+">+</button></div>
+        <button class="am-btn2" data-addq="${esc(item.id)}">${t("add")}</button></div>` : ""}</div></article>
+      <nav class="am-route-nav am-product-neighbours" aria-label="${t("products").replace("{n} ", "").replace(" {n}", "")}">${neighbours.map(([entry, key]) =>
+        entry ? `<a data-route ${linkAttrs("product", entry.id)}>${t(key)} · ${esc(tx(entry.name))}</a>` : "").join("")}</nav>`;
   }
   function addToCart(id, n = 1, dialog) {
-    const [it] = findItem(id); if (!it || it.available === false) return;
+    const [it] = findItem(id); if (!it || it.available === false || !canOrder(it)) return false;
     if (advancedOrder) {
       if (!dialog && (it.variants.length || it.extras.length)) return openItem(id);
       if (!advancedOrder.add(it, n, dialog)) return false;
@@ -423,7 +536,7 @@
     };
   }
   function openShare() {
-    const url = state.menu.demo ? `https://auramenu.space/gallery.html?template=${design.id}` : location.href.split("#")[0].replace(/[?&]embedded=1/, "");
+    const url = state.menu.demo ? location.href : routeWindow.location.href;
     const d = sheet(`<div class="am-sheet-body am-share"><h2>${ico.qr} ${t("scan")}</h2><div class="am-qr" aria-label="QR"></div><p>${t("scanText")}</p><p class="am-url">${esc(url)}</p><button class="am-btn2" data-copy>${t("copy")}</button></div>`, "am-sheet--share");
     const draw = () => { try { new window.QRCode(d.querySelector(".am-qr"), { text: url, width: 200, height: 200, colorDark: "#24191E", colorLight: "#ffffff" }); } catch {} };
     if (window.QRCode) draw(); else { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"; s.onload = draw; document.head.append(s); }
@@ -455,9 +568,29 @@
 
   /* ── Wiring ──────────────────────────────────────────────────────────── */
   function wireItems() {
-    $$("[data-open]").forEach((b) => b.onclick = () => openItem(b.dataset.open));
-    $$("[data-add]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); addToCart(b.dataset.add); });
+    $$("[data-add]").forEach((button) => button.onclick = () => addToCart(button.dataset.add));
+    const detail = $(".am-detail");
+    const add = detail?.querySelector("[data-addq]");
+    if (!add) return;
+    const quantity = detail.querySelector("output");
+    detail.querySelectorAll("[data-q]").forEach(button => button.onclick = () => {
+      quantity.textContent = Math.max(1, Math.min(20, Number(quantity.textContent) + Number(button.dataset.q)));
+    });
+    add.onclick = () => addToCart(add.dataset.addq, Number(quantity.textContent), detail);
   }
+  $("#app").addEventListener("click", event => {
+    const link = event.target.closest("a[data-route]");
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(link.href);
+  });
+  $("#app").addEventListener("error", event => {
+    const photo = event.target.closest?.(".am-category-photo, .am-photo, .am-detail .am-sheet-photo");
+    if (photo) {
+      event.target.remove();
+      photo.classList.add("am-photo--none");
+    }
+  }, true);
   function wire() {
     wireItems();
     $$("[data-wa]").forEach(link => link.addEventListener("click", () => trackGuest("whatsapp")));
@@ -477,10 +610,6 @@
       if (reduced) $("[data-vplay]").textContent = "▶";
     }
     $$("[data-wa]").forEach((a) => a.addEventListener("click", (e) => { if (state.menu.demo) { e.preventDefault(); toast(t("demoOrder")); } }));
-    // active category on scroll
-    const links = $$("[data-cat]");
-    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { links.forEach((l) => l.classList.toggle("is-active", l.dataset.cat === en.target.dataset.catSection)); const a = links.find((l) => l.classList.contains("is-active")); const tr = a?.parentElement; if (tr && a) { const x = a.offsetLeft - (tr.clientWidth - a.offsetWidth) / 2; tr.scrollTo({ left: document.dir === "rtl" || document.documentElement.dir === "rtl" ? -Math.max(0, tr.scrollWidth - tr.clientWidth - x) : x, behavior: "smooth" }); } } }), { rootMargin: "-40% 0px -55% 0px" });
-    $$("[data-cat-section]").forEach((s) => io.observe(s));
   }
 
   /* ── Premium effects ─────────────────────────────────────────────────── */
@@ -499,7 +628,7 @@
       const tick = () => { const vh = innerHeight; els.forEach((img) => { const r = img.parentElement.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) return; img.style.transform = `translateY(${((r.top + r.height / 2 - vh / 2) / vh) * -36}px) scale(1.12)`; }); };
       addEventListener("scroll", () => requestAnimationFrame(tick), { passive: true }); tick();
     }
-    if (design.fx.includes("embers") && !reduced) embers($(".am-embers"));
+    if (design.fx.includes("embers") && !reduced && $(".am-embers")) embers($(".am-embers"));
     if (design.fx.includes("spotlight") && !reduced) { const h = $(".am-hero"); if (h) h.onpointermove = (e) => { const r = h.getBoundingClientRect(); h.style.setProperty("--mx", `${e.clientX - r.left}px`); h.style.setProperty("--my", `${e.clientY - r.top}px`); }; }
     if (design.fx.includes("curtain") && !reduced && !embedded && !sessionStorage.getItem(`am2-curtain-${design.id}`)) {
       try { sessionStorage.setItem(`am2-curtain-${design.id}`, "1"); } catch {}
@@ -512,7 +641,7 @@
     if (!cv) return; const ctx = cv.getContext("2d"); let w, h; const ps = [];
     const size = () => { w = cv.width = cv.offsetWidth; h = cv.height = cv.offsetHeight; }; size(); addEventListener("resize", size);
     for (let i = 0; i < 60; i++) ps.push({ x: Math.random() * w, y: h + Math.random() * h, r: Math.random() * 2.4 + 0.6, v: Math.random() * 0.7 + 0.3, s: Math.random() * 6 });
-    (function loop() { ctx.clearRect(0, 0, w, h); for (const p of ps) { p.y -= p.v; p.s += 0.02; p.x += Math.sin(p.s) * 0.4; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } const a = Math.max(0, Math.min(1, p.y / h)); ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(80 * a)},40,${0.85 * a})`; ctx.shadowBlur = 12; ctx.shadowColor = "#ff7a2f"; ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } requestAnimationFrame(loop); })();
+    (function loop() { if (!cv.isConnected) { removeEventListener("resize", size); return; } ctx.clearRect(0, 0, w, h); for (const p of ps) { p.y -= p.v; p.s += 0.02; p.x += Math.sin(p.s) * 0.4; if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; } const a = Math.max(0, Math.min(1, p.y / h)); ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(80 * a)},40,${0.85 * a})`; ctx.shadowBlur = 12; ctx.shadowColor = "#ff7a2f"; ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } requestAnimationFrame(loop); })();
   }
 
   function trackGuest(event, item) {
@@ -520,7 +649,7 @@
     parent.postMessage({ type: "auramenu:interaction", event, item, lang: state.lang }, location.origin);
   }
   /* ── Boot ────────────────────────────────────────────────────────────── */
-  function boot(menu) { state.menu = menu; state.cart.clear(); if (embedded) state.mode = menu.theme?.mode || design.mode; else if (menu.theme?.mode && !store.get(`am2-mode-${design.id}`)) state.mode = menu.theme.mode; render(); }
+  function boot(menu) { state.menu = menu; if (embedded) state.mode = menu.theme?.mode || design.mode; else if (menu.theme?.mode && !store.get(`am2-mode-${design.id}`)) state.mode = menu.theme.mode; render(); }
   if (embedded) {
     window.addEventListener("message", (e) => {
       if (location.origin !== "null" && e.origin !== location.origin) return;
@@ -533,7 +662,7 @@
         if ((!previous || previous.revision !== guestMenu.revision || previous.slug !== guestMenu.slug) && window.AuraMenuOrder) {
           advancedOrder = window.AuraMenuOrder.create({
             slug: guestMenu.slug, revision: guestMenu.revision, table: params.get("t") || "", currency: menu.currency,
-            items: menu.categories.flatMap(category => category.items), language: () => state.lang,
+            items: allCategories(menu.categories).flatMap(category => category.items), language: () => state.lang,
             sheet, escape: esc, translate: tx, text: t, icons: ico, update: updateCart,
             onOrder: () => trackGuest("whatsapp"),
           });
@@ -547,7 +676,7 @@
     window.parent.postMessage({ type: "auramenu:template-ready", template: design.id, engine: 2 }, location.origin === "null" ? "*" : location.origin);
   }
   if (window.AURAMENU_CUSTOMER) boot(normalize(window.AURAMENU_CUSTOMER, false));
-  else boot(normalize(demoMenu(), true));
-  loadRates().then(() => { if (state.currency && state.currency !== state.menu.currency) render(); });
+  else if (!params.has("public")) boot(normalize(demoMenu(), true));
+  loadRates().then(() => { if (state.menu && state.currency && state.currency !== state.menu.currency) render(); });
   window.AuraMenuEngine = { design, state, render, normalize };
 })();

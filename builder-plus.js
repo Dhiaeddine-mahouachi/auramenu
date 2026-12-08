@@ -11,7 +11,13 @@
     en: { steps: ["Business", "Smart fill", "Products", "Customize", "Publish", "QR"], next: "Next step →", smartTitle: "✨ Smart fill", smartText: "Pick a method and your products are added to the menu automatically. Edit them below afterwards.", speak: "Speak it", speakSub: "Talk, we type", photo: "Menu photo", photoSub: "Snap your printed menu", paste: "Paste / type", pasteSub: "Text or a list", csv: "CSV file", csvSub: "Import from Excel", fill: "Fill products", listening: "Listening… Press \"Stop listening\" when done.", reading: "Reading the menu… {p}%", readingStart: "Preparing the photo…", ocrNone: "No priced items found in the photo. Try a sharper, flatter, closer photo or paste the text.", added: "{n} products added to your menu ✓", undo: "Undo", undone: "Last fill undone.", fillFail: "No products found. Format: Category: Burgers, then Product | Price", tips: "Photo tips: hold it flat, good light, the whole page in frame.", single: "Dictate a single field", custTitle: "🎨 Customize", custText: "Choose your menu's design, colour and extra details. The preview updates instantly.", design: "Design", color: "Menu colour", colorAuto: "Design colour", mode: "Appearance", mAuto: "Design default", mLight: "Light", mDark: "Dark", logo: "Logo link (https)", video: "Menu video (https …mp4)", ig: "Instagram", tt: "TikTok", fb: "Facebook", review: "Google review link", maps: "Google Maps link", extras: "Links & media", premium: "Premium" },
     ar: { steps: ["المطعم", "تعبئة ذكية", "المنتجات", "تخصيص", "النشر", "QR"], next: "الخطوة التالية ←", smartTitle: "✨ تعبئة ذكية", smartText: "اختر طريقة وستُضاف المنتجات إلى قائمتك تلقائياً، ثم عدّلها بالأسفل.", speak: "تحدّث", speakSub: "تكلم ونحن نكتب", photo: "صورة القائمة", photoSub: "صوّر قائمتك المطبوعة", paste: "الصق / اكتب", pasteSub: "نص أو قائمة", csv: "ملف CSV", csvSub: "استيراد من Excel", fill: "املأ المنتجات", listening: "أستمع… اضغط \"إيقاف الاستماع\" عند الانتهاء.", reading: "جارٍ قراءة القائمة… {p}٪", readingStart: "جارٍ تجهيز الصورة…", ocrNone: "لم نجد منتجات بأسعار في الصورة. جرّب صورة أوضح وأقرب أو الصق النص.", added: "أُضيف {n} منتجاً إلى قائمتك ✓", undo: "تراجع", undone: "تم التراجع عن آخر تعبئة.", fillFail: "لم نجد منتجات. الصيغة: Category: Burgers ثم Product | Price", tips: "نصائح: صورة مستوية، إضاءة جيدة، الصفحة كاملة.", single: "تعبئة حقل واحد بالصوت", custTitle: "🎨 تخصيص", custText: "اختر تصميم قائمتك ولونها والتفاصيل الإضافية. تتغير المعاينة فوراً.", design: "التصميم", color: "لون القائمة", colorAuto: "لون التصميم", mode: "المظهر", mAuto: "حسب التصميم", mLight: "فاتح", mDark: "داكن", logo: "رابط الشعار (https)", video: "فيديو القائمة (https …mp4)", ig: "Instagram", tt: "TikTok", fb: "Facebook", review: "رابط تقييم Google", maps: "رابط خرائط Google", extras: "الروابط والوسائط", premium: "مميز" },
   };
-  const t = (k) => T[lang()][k] ?? T.en[k];
+  const displayLabels = {
+    tr: { images: "Ürün fotoğraflarını göster", categoryImages: "Kategori fotoğraflarını göster", prices: "Fiyatları göster" },
+    en: { images: "Show product photos", categoryImages: "Show category photos", prices: "Show prices" },
+    ar: { images: "أظهر صور المنتجات", categoryImages: "أظهر صور الأقسام", prices: "أظهر الأسعار" },
+  };
+  const displayKeys = Object.keys(displayLabels.en);
+  const t = (k) => T[lang()][k] ?? displayLabels[lang()][k] ?? T.en[k];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   /* ── Extras store (customization) ──────────────────────────────────── */
@@ -23,7 +29,7 @@
       // AuraDigital API presentation shape (src/auramenu-designs.js normalizeMenuPresentation).
       const e = extras, sc = e.socials || {}, accent = /^#[0-9a-f]{6}$/i.test(e.accent || "") ? e.accent : "";
       const links = Object.fromEntries([["instagram", sc.instagram], ["tiktok", sc.tiktok], ["facebook", sc.facebook], ["review", e.reviewUrl], ["directions", e.mapsUrl]].map(([k, v]) => [k, url(v)]).filter(([, v]) => v));
-      const design = {};
+      const design = Object.fromEntries(displayKeys.map(key => [key, e[key] !== false]));
       if (accent) { design.accent = accent; design.primary = accent; }
       if (e.mode === "dark") design.background = "#1C1317"; else if (e.mode === "light") design.background = "#F8EFE2";
       if (url(e.video)) design.cover = url(e.video); // kept for servers without the video field
@@ -130,12 +136,17 @@
     <h3 class="am-cust-h" data-bp="design"></h3><div class="am-cust-designs" id="custDesigns">${designs.map((d) => `<button type="button" data-d="${d.code || d.id}"><img src="media/gallery-v3/${d.id}.webp" alt="" loading="lazy"><span>${esc(d.name)}${d.tier === "premium" ? " ★" : ""}</span></button>`).join("")}</div>
     <div class="am-cust-row"><div><h3 class="am-cust-h" data-bp="color"></h3><div class="am-swatches" id="custSwatches">${swatches.map((c) => `<button type="button" data-c="${c}" style="--sw:${c || "conic-gradient(#6E2037,#F5BD43,#778A3D,#1E5AA8,#6E2037)"}" aria-label="${c || "auto"}"></button>`).join("")}<label class="am-swatch-pick"><input type="color" id="custColor" value="#6E2037" aria-label="Custom colour"></label></div></div>
     <div><h3 class="am-cust-h" data-bp="mode"></h3><div class="am-cust-seg" id="custMode"><button type="button" data-m="" data-bp="mAuto"></button><button type="button" data-m="light" data-bp="mLight"></button><button type="button" data-m="dark" data-bp="mDark"></button></div></div></div>
+    <div class="am-cust-row">${displayKeys.map(key => `<label class="quick-import-option"><input type="checkbox" data-display="${key}" ${extras[key] !== false ? "checked" : ""}><span data-bp="${key}"></span></label>`).join("")}</div>
     <h3 class="am-cust-h" data-bp="extras"></h3>
     <div class="form-grid">${[["logo", "logo"], ["video", "video"], ["socials.instagram", "ig"], ["socials.tiktok", "tt"], ["socials.facebook", "fb"], ["reviewUrl", "review"], ["mapsUrl", "maps"]].map(([k, l]) => `<label class="field"><span data-bp="${l}"></span><input type="url" inputmode="url" data-x="${k}" placeholder="https://"></label>`).join("")}</div>`;
   ($("contentSection") || assistant)?.after(cust);
   const getX = (k) => k.split(".").reduce((o, p) => (o || {})[p], extras) || "";
   const setX = (k, v) => { const ps = k.split("."); let o = extras; while (ps.length > 1) { const p = ps.shift(); o[p] = o[p] || {}; o = o[p]; } o[ps[0]] = v; };
   cust.querySelectorAll("[data-x]").forEach((i) => { i.value = getX(i.dataset.x); i.addEventListener("input", () => { setX(i.dataset.x, i.value.trim()); saveExtras(); }); });
+  cust.querySelectorAll("[data-display]").forEach(input => input.addEventListener("change", () => {
+    extras[input.dataset.display] = input.checked;
+    saveExtras();
+  }));
   const markDesign = () => cust.querySelectorAll("[data-d]").forEach((b) => b.classList.toggle("is-on", b.dataset.d === $("templateId").value));
   cust.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { $("templateId").value = b.dataset.d; $("templateId").dispatchEvent(new Event("change", { bubbles: true })); $("templateId").dispatchEvent(new Event("input", { bubbles: true })); markDesign(); }));
   $("templateId").addEventListener("change", markDesign); markDesign();

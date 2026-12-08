@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import { getTemplate,registry } from '../standard/registry.mjs';
 import { imageUrl,money,normalize,theme,contrast,webUrl,appearanceColors,premiumSurfaces } from '../standard/data.mjs';
 import { fixture } from '../studio/fixtures.mjs';
@@ -53,4 +55,28 @@ test('Light and Dark palettes keep the foreground and accents readable across de
       }
     }
   }
+});
+
+test('every current gallery template has priced sample products with local photos', async () => {
+  const window = {};
+  for (const file of ['data.js', 'designs.js']) {
+    runInNewContext(await readFile(new URL('../menu-v2/' + file, import.meta.url), 'utf8'), { window });
+  }
+  const { sets } = window.AURAMENU_DEMO;
+  const usedPhotos = new Set();
+  for (const design of window.AURAMENU_DESIGNS.designs) {
+    assert.ok(sets[design.set]?.length, design.name);
+    for (const category of sets[design.set]) {
+      assert.ok(category.items.length, category.id);
+      for (const item of category.items) {
+        assert.ok(Number.isFinite(item.price) && item.price >= 0, item.name.en);
+        assert.match(item.img, /^media\/template-photos\/.+\.webp$/);
+        usedPhotos.add(item.img);
+      }
+    }
+  }
+  await Promise.all([...usedPhotos].map(async path => {
+    const bytes = await readFile(new URL('../' + path, import.meta.url));
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', path);
+  }));
 });

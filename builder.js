@@ -332,6 +332,7 @@
     window.AuraMenuPricing?.apply();
     renderEditors();
   }
+  const categoryPhotoLabel = () => ({ tr: "Kategori fotoğrafı bağlantısı", en: "Category photo URL", ar: "رابط صورة القسم" })[lang] || "Category photo URL";
   function renderEditors() {
     $("categoryList").innerHTML = categories
       .map(
@@ -341,6 +342,7 @@
             <input value="${esc(category.name)}" data-category-field="name" maxlength="80" placeholder="${esc(i18n[lang].category)}">
             <button class="icon-button" data-remove-category type="button" title="${esc(i18n[lang].delete)}">×</button>
           </div>
+          <label class="field"><span>${categoryPhotoLabel()}</span><input type="url" value="${esc(category.imageUrl || "")}" data-category-field="imageUrl" maxlength="800"></label>
           <div class="items-editor">${category.items
             .map((item) => {
               const source = imageSource(item);
@@ -542,11 +544,14 @@
       openingHours: $("openingHours").value.trim(),
       currency: $("currency").value,
       categories: categories.map((category) => ({
+        id: category.id,
+        imageUrl: category.imageUrl?.trim(),
         name: category.name.trim() || i18n[lang].category,
         emoji: category.emoji.trim() || "🍽️",
         items: category.items
           .filter((item) => item.name.trim())
           .map((item) => ({
+            id: item.id,
             name: item.name.trim(),
             description: item.description.trim(),
             price: item.price.trim(),
@@ -724,9 +729,12 @@
       expectedAmount: window.AURA_MENU_CONFIG?.plans.find(plan => plan.id === $("planId").value)?.amount,
       notes: $("notes").value.trim(),
       categories: cleanCategories.map((category) => ({
+        id: category.id,
+        imageUrl: category.imageUrl?.trim(),
         name: category.name.trim(),
         emoji: category.emoji.trim(),
         items: category.items.map((item) => ({
+          id: item.id,
           name: item.name.trim(),
           description: item.description.trim(),
           price: item.price.trim(),

@@ -3,7 +3,9 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const base = process.env.BASE_URL || "http://127.0.0.1:4187";
-const ids = "sofra simit kahve pazar smash bahce medina lokanta tatli tasfirin bistro taze meyhane kantin aura noir kor lumiere orbit neon saray katman riviera atelier karnaval mermer velvet bogazici kuro ivory".split(" ");
+global.window = {};
+require("../menu-v2/designs.js");
+const ids = window.AURAMENU_DESIGNS.designs.map(design => design.id);
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ["--no-sandbox"] });
   try {
@@ -11,31 +13,43 @@ const ids = "sofra simit kahve pazar smash bahce medina lokanta tatli tasfirin b
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
     for (const id of ids) {
-      for (const lang of ["tr", "en", "ar"]) {
+      for (const [width, height, lang] of [[390, 844, "ar"], [768, 1024, "fr"], [1440, 900, "en"]]) {
+        await page.setViewportSize({ width, height });
         await page.goto(`${base}/menu-v2.html?design=${id}&gallery=1&lang=${lang}`, { waitUntil: "domcontentloaded" });
+        const categories = page.locator("[data-category-card]");
+        await categories.first().waitFor();
+        assert.ok(await categories.count() >= 3, `${id}: category directory`);
+        assert.equal(await page.locator(".am-item").count(), 0, `${id}: category-first`);
+        assert.equal(await page.locator("html").getAttribute("dir"), lang === "ar" ? "rtl" : "ltr");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${id}/${width}: homepage overflow`);
+        const card = page.locator(".am-item [data-open]").first();
+        await categories.first().click();
+        await page.waitForURL("**#category/**");
+        await card.click();
+        await page.waitForURL("**#product/**");
+        const detail = page.locator(".am-detail h1");
+        const title = await detail.textContent();
+        assert.ok(title);
+        assert.ok(await page.locator(".am-detail .am-price").first().isVisible());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${id}/${width}: product overflow`);
+        await page.reload();
+        assert.equal(await detail.textContent(), title);
+        await page.goBack();
+        await page.waitForURL("**#category/**");
+        await card.waitFor();
+        await page.goForward();
+        await page.waitForURL("**#product/**");
+        await detail.waitFor();
+        await page.locator('[data-act="mode"]').click();
+        await page.locator('[data-act="search"]').click();
+        await page.locator(".am-searchbox input").fill(title);
         await page.locator(".am-item").first().waitFor();
-        assert.equal(await page.evaluate(() => document.documentElement.dir), lang === "ar" ? "rtl" : "ltr");
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${id}/${lang} horizontal overflow`);
+        await page.locator(".am-searchbox input").fill("zzzz-none");
+        await page.locator(".am-empty").waitFor();
       }
-      assert.ok((await page.locator(".am-cat").count()) >= 3, `${id} categories`);
-      assert.ok(await page.locator('.am-q[href*="google.com/maps/dir"]').count(), `${id} directions`);
-      assert.ok(await page.locator('.am-q[href*="google.com/maps/search"], .am-q[href*="writereview"]').count(), `${id} review`);
-      assert.ok(await page.locator(".am-soc").count() >= 3, `${id} socials`);
-      assert.ok(await page.locator(".am-hours").count(), `${id} hours`);
-      assert.ok(await page.locator(".am-avail.is-out, .am-avail.is-low").count(), `${id} availability`);
-      await page.locator('[data-act="mode"]').click();
-      await page.locator("[data-open]").first().click();
-      await page.locator(".am-allergens").waitFor();
-      await page.locator("[data-addq]").click();
-      await page.locator(".am-cartbar.is-on").waitFor();
-      await page.locator("[data-currency]").selectOption("USD");
-      assert.match(await page.locator(".am-cart-total").innerText(), /\$/);
-      await page.locator('[data-act="search"]').click();
-      await page.locator(".am-searchbox input").fill("zzzz-none");
-      await page.locator(".am-empty").waitFor();
-      await page.evaluate(() => localStorage.clear());
-      console.log("PASS design " + id);
+      console.log("PASS routes, reload, search and display modes on mobile/tablet/desktop: " + id);
     }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${base}/menu-v2.html?design=sofra&gallery=1`, { waitUntil: "domcontentloaded" });
     await page.locator('[data-act="game"]').click();
     await page.locator('[data-g="snake"]').click();

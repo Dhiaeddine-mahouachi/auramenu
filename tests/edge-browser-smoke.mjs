@@ -9,7 +9,7 @@ const root = resolve(import.meta.dirname, '..');
 const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css',
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.json':'application/json' };
 const menu = { slug:'staged-cafe', businessName:'Staged Café', templateId:'std-01', menuLanguage:'ar', revision:1,
-  status:'approved', categories:[{name:'Food',items:[{name:'Toast',price:'80'}]}] };
+  status:'approved', categories:[{name:'Food',items:[],subcategories:[{name:'Breakfast',items:[{name:'Toast',price:'80.50'},{name:'Special',price:''}]}]}] };
 const env = {
   STAGING:'true', CANONICAL_ORIGIN:'https://auramenu.space',
   ASSETS:{ async fetch(request) {
@@ -70,7 +70,21 @@ try {
     assert.equal(response.headers()['referrer-policy'], 'strict-origin-when-cross-origin');
     assert.match(await page.title(), /Staged Café/);
     assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'Staged Café — AuraMenu');
-    await page.frameLocator('iframe').getByText('Toast', { exact:true }).first().waitFor();
+    const frame = page.frameLocator('iframe');
+    await frame.getByRole('link', { name: /Food/ }).click();
+    await frame.getByRole('link', { name: /Breakfast/ }).click();
+    await frame.getByRole('link', { name: 'Toast' }).click();
+    await page.waitForURL('**#product/0/0/0');
+    assert.equal(new URL(page.url()).search, new URL(path, origin).search);
+    assert.match(await frame.locator('.am-detail .am-price').innerText(), /80[.,]5/);
+    assert.equal(await frame.locator('.am-detail h1').innerText(), 'Toast');
+    await page.reload();
+    await frame.getByRole('heading', { name:'Toast' }).waitFor();
+    await page.goBack();
+    await page.waitForURL('**#category/0/0');
+    await frame.getByRole('link', { name:'Special' }).click();
+    assert.equal(await frame.locator('.am-detail .am-price').innerText(), 'اسأل الموظفين عن السعر');
+    assert.equal(await frame.locator('.am-allergens, [data-addq]').count(), 0);
     assert.match(await page.locator('iframe').getAttribute('src'), /[?&]t=12/);
   }
   await page.goto(origin + '/gallery.html?lang=en');
@@ -79,7 +93,7 @@ try {
   assert.equal(new Set(designs).size, 30);
   for (const id of designs) {
     await page.goto(`${origin}/menu-v2.html?design=${id}&gallery=1&lang=ar`);
-    await page.locator('.am-item').first().waitFor();
+    await page.locator('[data-category-card]').first().waitFor();
     assert.equal(await page.locator('[data-lang=fr]').isEnabled(), true);
   }
   for (const path of ['/builder.html?step=menu','/studio.html?demo=1','/signin.html','/1.html','/2.html','/3.html','/4.html','/a.html','/b.html','/c.html','/d.html']) {

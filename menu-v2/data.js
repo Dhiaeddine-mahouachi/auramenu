@@ -5,7 +5,7 @@
   "use strict";
   const P = (id) => `media/template-photos/photo-${id}.webp`;
   const L = (tr, en, ar, fr) => ({ tr, en, ar, fr: fr || en });
-  const I = (img, price, n, d, ing, al, extra) => Object.assign({ img: img ? P(img) : "", price, name: n, desc: d, ingredients: ing, allergens: al || [] }, extra || {});
+  const I = (img, price, n, d, ing, al, extra) => Object.assign({ img: img && (img.startsWith("demo-") ? `media/template-photos/${img}.webp` : P(img)), price, name: n, desc: d, ingredients: ing, allergens: al || [] }, extra || {});
 
   const sets = {
     grill: [
@@ -46,19 +46,19 @@
 
     coffee: [
       { id: "espresso", icon: "☕", name: L("Espresso Bar", "Espresso Bar", "بار الإسبريسو"), items: [
-        I("", 75, L("Espresso", "Espresso", "إسبريسو"), L("Tek köken, günlük kavrum.", "Single origin, roasted weekly.", "أحادي المصدر، يحمص أسبوعياً."), L("Kahve", "Coffee", "قهوة"), []),
-        I("", 105, L("Flat White", "Flat White", "فلات وايت"), L("Çift shot, ipeksi süt.", "Double shot, silky milk.", "جرعتان مع حليب ناعم."), L("Kahve, süt", "Coffee, milk", "قهوة، حليب"), ["milk"]),
-        I("", 115, L("Yulaf Latte", "Oat Latte", "لاتيه بحليب الشوفان"), L("Bitkisel sütle.", "With oat milk.", "بحليب الشوفان."), L("Kahve, yulaf sütü", "Coffee, oat milk", "قهوة، حليب شوفان"), ["gluten"], { tags: ["veg"] }),
-        I("", 85, L("Türk Kahvesi", "Turkish Coffee", "قهوة تركية"), L("Lokum ile.", "Served with lokum.", "تقدم مع راحة الحلقوم."), L("Kahve, su", "Coffee, water", "قهوة، ماء"), [], { tags: ["chef"] }),
+        I("demo-espresso", 75, L("Espresso", "Espresso", "إسبريسو"), L("Tek köken, günlük kavrum.", "Single origin, roasted weekly.", "أحادي المصدر، يحمص أسبوعياً."), L("Kahve", "Coffee", "قهوة"), []),
+        I("demo-flat-white", 105, L("Flat White", "Flat White", "فلات وايت"), L("Çift shot, ipeksi süt.", "Double shot, silky milk.", "جرعتان مع حليب ناعم."), L("Kahve, süt", "Coffee, milk", "قهوة، حليب"), ["milk"]),
+        I("demo-oat-latte", 115, L("Yulaf Latte", "Oat Latte", "لاتيه بحليب الشوفان"), L("Bitkisel sütle.", "With oat milk.", "بحليب الشوفان."), L("Kahve, yulaf sütü", "Coffee, oat milk", "قهوة، حليب شوفان"), ["gluten"], { tags: ["veg"] }),
+        I("demo-turkish-coffee", 85, L("Türk Kahvesi", "Turkish Coffee", "قهوة تركية"), L("Lokum ile.", "Served with lokum.", "تقدم مع راحة الحلقوم."), L("Kahve, su", "Coffee, water", "قهوة، ماء"), [], { tags: ["chef"] }),
       ] },
       { id: "slow", icon: "🫖", name: L("Demleme", "Slow Brew", "تخمير بطيء"), items: [
-        I("", 120, L("V60", "V60 Pour-over", "في 60"), L("Günün çekirdeği, meyvemsi.", "Bean of the day, fruity.", "حبوب اليوم، نكهة فاكهية."), L("Kahve, su", "Coffee, water", "قهوة، ماء"), []),
-        I("", 125, L("Soğuk Demleme", "Cold Brew", "كولد برو"), L("18 saat demlenir.", "Steeped for 18 hours.", "منقوع 18 ساعة."), L("Kahve, su, buz", "Coffee, water, ice", "قهوة، ماء، ثلج"), [], { available: "limited" }),
-        I("", 70, L("Çay", "Turkish Tea", "شاي تركي"), L("İnce belli bardakta.", "In the tulip glass.", "في كأس التوليب."), L("Siyah çay", "Black tea", "شاي أسود"), []),
+        I("demo-pour-over", 120, L("V60", "V60 Pour-over", "في 60"), L("Günün çekirdeği, meyvemsi.", "Bean of the day, fruity.", "حبوب اليوم، نكهة فاكهية."), L("Kahve, su", "Coffee, water", "قهوة، ماء"), []),
+        I("demo-cold-brew", 125, L("Soğuk Demleme", "Cold Brew", "كولد برو"), L("18 saat demlenir.", "Steeped for 18 hours.", "منقوع 18 ساعة."), L("Kahve, su, buz", "Coffee, water, ice", "قهوة، ماء، ثلج"), [], { available: "limited" }),
+        I("demo-turkish-tea", 70, L("Çay", "Turkish Tea", "شاي تركي"), L("İnce belli bardakta.", "In the tulip glass.", "في كأس التوليب."), L("Siyah çay", "Black tea", "شاي أسود"), []),
       ] },
       { id: "sweet", icon: "🍪", name: L("Yanına", "On the side", "بجانبها"), items: [
         I("1606312619070-d48b4c652a52", 130, L("Bitter Brownie", "Dark Brownie", "براوني داكن"), L("Deniz tuzlu.", "With sea salt.", "مع ملح البحر."), L("Bitter çikolata, tereyağı, yumurta, un", "Dark chocolate, butter, egg, flour", "شوكولاتة داكنة، زبدة، بيض، دقيق"), ["gluten", "milk", "eggs"]),
-        I("", 140, L("Kurabiye", "Cookie", "كوكي"), L("Fındıklı, sıcak servis.", "Hazelnut, served warm.", "بالبندق، يقدم دافئاً."), L("Un, tereyağı, fındık", "Flour, butter, hazelnut", "دقيق، زبدة، بندق"), ["gluten", "milk", "nuts"], { available: false }),
+        I("demo-cookie", 140, L("Kurabiye", "Cookie", "كوكي"), L("Fındıklı, sıcak servis.", "Hazelnut, served warm.", "بالبندق، يقدم دافئاً."), L("Un, tereyağı, fındık", "Flour, butter, hazelnut", "دقيق، زبدة، بندق"), ["gluten", "milk", "nuts"], { available: false }),
       ] },
     ],
 
@@ -106,11 +106,11 @@
         I("1610057099431-d73a1c9d2f2f", 340, L("Mechoui Tavuk", "Mechoui Chicken", "دجاج مشوي", "Poulet méchoui"), L("Ispanak ve limon ile.", "With greens and lemon.", "مع خضار وليمون.", "Avec verdures et citron."), L("Tavuk, ıspanak, limon", "Chicken, spinach, lemon", "دجاج، سبانخ، ليمون"), []),
       ] },
       { id: "entrees", icon: "🫒", name: L("Başlangıçlar", "Starters", "مقبلات", "Entrées"), items: [
-        I("", 160, L("Salata Meşviye", "Slata Mechouia", "سلاطة مشوية", "Salade méchouia"), L("Közlenmiş biber ve domates, ton balığı, yumurta.", "Grilled peppers and tomato, tuna, egg.", "فلفل وطماطم مشوية مع التن والبيض.", "Poivrons et tomates grillés, thon, œuf."), L("Biber, domates, ton, yumurta, zeytin", "Pepper, tomato, tuna, egg, olive", "فلفل، طماطم، تن، بيض، زيتون"), ["fish", "eggs"], { tags: ["spicy"] }),
-        I("", 140, L("Brik", "Brik", "بريك", "Brik"), L("Çıtır yufkada yumurta ve ton.", "Crisp pastry with egg and tuna.", "عجينة مقرمشة بالبيض والتن.", "Feuille croustillante, œuf et thon."), L("Malsouka, yumurta, ton, maydanoz", "Malsouka, egg, tuna, parsley", "ملسوقة، بيض، تن، بقدونس"), ["gluten", "eggs", "fish"], { available: "limited" }),
+        I("demo-mechouia", 160, L("Salata Meşviye", "Slata Mechouia", "سلاطة مشوية", "Salade méchouia"), L("Közlenmiş biber ve domates, ton balığı, yumurta.", "Grilled peppers and tomato, tuna, egg.", "فلفل وطماطم مشوية مع التن والبيض.", "Poivrons et tomates grillés, thon, œuf."), L("Biber, domates, ton, yumurta, zeytin", "Pepper, tomato, tuna, egg, olive", "فلفل، طماطم، تن، بيض، زيتون"), ["fish", "eggs"], { tags: ["spicy"] }),
+        I("demo-brik", 140, L("Brik", "Brik", "بريك", "Brik"), L("Çıtır yufkada yumurta ve ton.", "Crisp pastry with egg and tuna.", "عجينة مقرمشة بالبيض والتن.", "Feuille croustillante, œuf et thon."), L("Malsouka, yumurta, ton, maydanoz", "Malsouka, egg, tuna, parsley", "ملسوقة، بيض، تن، بقدونس"), ["gluten", "eggs", "fish"], { available: "limited" }),
       ] },
       { id: "boissons", icon: "🍵", name: L("İçecekler", "Drinks", "مشروبات", "Boissons"), items: [
-        I("", 80, L("Naneli Çay", "Mint Tea", "شاي بالنعناع", "Thé à la menthe"), L("Çam fıstıklı.", "With pine nuts.", "مع الصنوبر.", "Aux pignons."), L("Yeşil çay, nane, çam fıstığı", "Green tea, mint, pine nuts", "شاي أخضر، نعناع، صنوبر"), ["nuts"]),
+        I("demo-mint-tea", 80, L("Naneli Çay", "Mint Tea", "شاي بالنعناع", "Thé à la menthe"), L("Çam fıstıklı.", "With pine nuts.", "مع الصنوبر.", "Aux pignons."), L("Yeşil çay, nane, çam fıstığı", "Green tea, mint, pine nuts", "شاي أخضر، نعناع، صنوبر"), ["nuts"]),
         I("1621506289937-a8e4df240d0b", 110, L("Portakal Suyu", "Orange Juice", "عصير برتقال", "Jus d'orange"), L("Taze sıkım.", "Freshly squeezed.", "معصور طازجاً.", "Pressé minute."), L("Portakal", "Orange", "برتقال"), []),
       ] },
     ],
@@ -154,8 +154,8 @@
       ] },
       { id: "meze", icon: "🫒", name: L("Mezeler", "Meze", "المازة"), items: [
         I("1505253716362-afaea1d3d1af", 190, L("Akdeniz Salatası", "Mediterranean Salad", "سلطة متوسطية"), L("Zeytin, beyaz peynir, kekik.", "Olives, feta, oregano.", "زيتون، جبن أبيض، زعتر."), L("Domates, salatalık, zeytin, beyaz peynir", "Tomato, cucumber, olive, feta", "طماطم، خيار، زيتون، جبن"), ["milk"], { tags: ["veg"] }),
-        I("", 160, L("Humus", "Hummus", "حمص"), L("Tahinli, sıcak tereyağlı.", "With tahini and warm butter.", "بالطحينة والزبدة الدافئة."), L("Nohut, tahin, limon, sarımsak", "Chickpea, tahini, lemon, garlic", "حمص، طحينة، ليمون، ثوم"), ["sesame", "milk"], { tags: ["veg"] }),
-        I("", 150, L("Haydari", "Haydari", "حيدري"), L("Süzme yoğurt ve nane.", "Strained yoghurt and mint.", "لبنة ونعناع."), L("Yoğurt, nane, sarımsak", "Yoghurt, mint, garlic", "لبن، نعناع، ثوم"), ["milk"], { tags: ["veg"] }),
+        I("demo-hummus", 160, L("Humus", "Hummus", "حمص"), L("Tahinli, sıcak tereyağlı.", "With tahini and warm butter.", "بالطحينة والزبدة الدافئة."), L("Nohut, tahin, limon, sarımsak", "Chickpea, tahini, lemon, garlic", "حمص، طحينة، ليمون، ثوم"), ["sesame", "milk"], { tags: ["veg"] }),
+        I("demo-haydari", 150, L("Haydari", "Haydari", "حيدري"), L("Süzme yoğurt ve nane.", "Strained yoghurt and mint.", "لبنة ونعناع."), L("Yoğurt, nane, sarımsak", "Yoghurt, mint, garlic", "لبن، نعناع، ثوم"), ["milk"], { tags: ["veg"] }),
       ] },
       { id: "grill", icon: "🔥", name: L("Izgara", "Grill", "مشويات"), items: [
         I("1600891964092-4316c288032e", 820, L("Bonfile & Patates", "Steak Frites", "ستيك مع بطاطا"), L("Otlu tereyağı ile.", "With herb butter.", "مع زبدة الأعشاب."), L("Dana bonfile, patates, tereyağı", "Beef tenderloin, potato, butter", "لحم بقري، بطاطا، زبدة"), ["milk"]),

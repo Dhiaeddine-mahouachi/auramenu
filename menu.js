@@ -105,6 +105,7 @@
     const query = new URLSearchParams(location.search);
     const table = query.get("t") || query.get("table");
     if (table && /^[1-9][0-9]{0,3}$/.test(table)) frameUrl.searchParams.set("t", table);
+    if (v2) frameUrl.searchParams.set("public", "1");
     frame.src = frameUrl.href;
   }
 
@@ -127,7 +128,7 @@
         locked(data.error);
         return;
       }
-      const language = ["tr", "en", "ar"].includes(data.menu.menuLanguage)
+      const language = ["tr", "en", "ar", "fr"].includes(data.menu.menuLanguage)
         ? data.menu.menuLanguage
         : "tr";
       document.documentElement.lang = language;

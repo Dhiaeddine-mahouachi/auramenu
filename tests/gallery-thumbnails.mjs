@@ -17,7 +17,7 @@ try {
     const french = page.locator('button[data-lang="fr"]');
     await french.waitFor();
     assert.equal(await french.isEnabled(), true, id);
-    await page.locator('.am-item').first().waitFor();
+    await page.locator('[data-category-card]').first().waitFor();
     await page.evaluate(async () => {
       await document.fonts.ready;
       const images = [...document.images].filter(image => image.getBoundingClientRect().top < innerHeight);
