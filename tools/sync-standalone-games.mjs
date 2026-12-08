@@ -1,5 +1,5 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { gameAssetPaths, writeGameManifest } from './game-assets.mjs';
 
 const [source, target, ...shells] = process.argv.slice(2);
@@ -8,7 +8,7 @@ if (!source || !target || shells.length === 0) {
 }
 const root = resolve(import.meta.dirname, '..');
 const output = resolve(target);
-if (output === resolve(source) || output.startsWith(resolve(source) + (process.platform === 'win32' ? '\\' : '/'))) {
+if (output === resolve(source) || output.startsWith(resolve(source) + sep)) {
   throw new Error('The stand-alone source and candidate must be separate directories.');
 }
 

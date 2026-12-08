@@ -133,7 +133,7 @@
       address: raw.address || "", hours: raw.hours || null, hoursText: raw.openingHours || "",
       whatsapp: String(raw.whatsapp || "").replace(/\D/g, ""), phone: raw.phone || raw.businessPhone || "", currency: CURRENCIES[raw.currency] ? raw.currency : "TRY",
       mapsQuery: raw.mapsQuery || tx(raw.address) || raw.businessName || "", reviewUrl: raw.reviewUrl || "", mapsUrl: raw.mapsUrl || "",
-      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", cover: raw.cover, gameEnabled: raw.gameEnabled !== false, categories: cats,
+      theme: raw.theme && typeof raw.theme === "object" ? { accent: String(raw.theme.accent || ""), mode: ["light", "dark"].includes(raw.theme.mode) ? raw.theme.mode : "" } : null, toggles: raw.toggles || {}, socials: raw.socials || {}, video: raw.video && typeof raw.video === "object" ? { src: safeVideo(raw.video.src), poster: raw.video.poster || "", title: raw.video.title || "" } : { src: safeVideo(raw.videoUrl || raw.video), poster: raw.videoPoster || "", title: "" }, logo: raw.logo || "", cover: raw.cover, gameEnabled: raw.gameEnabled !== false && raw.toggles?.play !== false, categories: cats,
     };
   }
 

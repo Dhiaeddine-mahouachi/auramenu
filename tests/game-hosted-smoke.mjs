@@ -16,7 +16,7 @@ try {
     const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
     const menuFrame = page.locator('iframe.public-template-frame');
-    const scope = await menuFrame.count() || await page.locator('#public-menu, #menu-root').count()
+    const scope = await menuFrame.count() || await page.locator('#menuRoot').count()
       ? page.frameLocator('iframe.public-template-frame') : page;
     const launcher = scope.locator('[data-act=game]');
     await launcher.tap();

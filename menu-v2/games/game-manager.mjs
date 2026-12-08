@@ -156,3 +156,29 @@ export function mount(dialog, panel, { lang, restaurant, theme, close }) {
   panel.querySelector("button")?.focus();
   return () => { dispose(); stylesheet.remove(); };
 }
+
+export function openLegacy(trigger, menu) {
+  if (document.querySelector(".am-legacy-game-dialog")) return;
+  const lang = menu.menuLanguage;
+  const dialog = element("dialog", "", "am-sheet am-sheet--games am-legacy-game-dialog");
+  const inner = element("div", "", "am-sheet-in");
+  const panel = element("div", "", "am-sheet-body am-games");
+  const closeLabel = (labels[lang] || labels.en)[4];
+  const closeButton = button("×", () => dialog.close(), "am-sheet-x");
+  closeButton.setAttribute("aria-label", closeLabel);
+  inner.append(closeButton, panel);
+  dialog.append(inner);
+  document.body.append(dialog);
+  dialog.showModal();
+  const cleanup = mount(dialog, panel, {
+    lang,
+    restaurant: menu.businessName,
+    close: () => dialog.close(),
+    theme: { accent: "#6E2037", accent2: "#D43B2E", surface: "#F8EFE2" },
+  });
+  dialog.addEventListener("close", () => {
+    cleanup();
+    dialog.remove();
+    trigger.focus();
+  }, { once: true });
+}

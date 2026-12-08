@@ -45,3 +45,51 @@
   width: 100vw;
   height: 100dvh;
 }
+
+.am-legacy-game-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 560px);
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: #F8EFE2;
+  color: #24191E;
+}
+.am-legacy-game-dialog::backdrop { background: rgba(36, 25, 30, .7); }
+.am-legacy-game-dialog .am-sheet-in { position: relative; }
+.am-legacy-game-dialog .am-sheet-x {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #F8EFE2;
+  color: #24191E;
+  font-size: 22px;
+  cursor: pointer;
+}
+.am-legacy-game-dialog.am-sheet--chef .am-sheet-x {
+  inset-block-start: auto;
+  inset-block-end: 12px;
+}
+.am-legacy-game-dialog .am-game-card,
+.am-legacy-game-dialog .am-btn2,
+.am-legacy-game-dialog [data-dir] {
+  color: inherit;
+  background: #fffaf4;
+  border: 1px solid #d2b9ae;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+}
+.am-legacy-game-dialog .am-games { padding: 24px; }
+.am-legacy-game-dialog .am-games:not([hidden]) { display: grid; gap: 8px; }
+.am-legacy-game-dialog .am-game-card { display: flex; align-items: center; gap: 14px; text-align: start; }
+.am-legacy-game-dialog .am-game-card small { display: block; }
+.am-legacy-game-dialog canvas { width: min(100%, 320px); justify-self: center; touch-action: none; }
+.am-legacy-game-dialog .am-game-pad { display: flex; justify-content: center; gap: 6px; direction: ltr; }
+.am-legacy-game-dialog .am-game-score { display: flex; justify-content: space-around; }

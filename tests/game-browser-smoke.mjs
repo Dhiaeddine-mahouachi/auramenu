@@ -8,13 +8,18 @@ import { protectAuraMenu } from '../edge/security-headers.mjs';
 const root = resolve(process.env.GAME_TEST_ASSETS || new URL('..', import.meta.url).pathname);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp' };
+let serveOldWorker = false;
 const strictCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'";
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
     const file = resolve(root, '.' + url.pathname);
     if (!file.startsWith(root + sep)) throw new Error('Invalid request path');
-    const source = await readFile(file);
+    const source = serveOldWorker && url.pathname === '/menu-sw.js'
+      ? Buffer.from(`self.addEventListener('install', event => event.waitUntil(
+        caches.open('auramenu-offline-v2').then(cache => cache.put('/retained-menu', new Response('previous menu')))
+      )); self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));`)
+      : await readFile(file);
     const result = await protectAuraMenu(new Response(source, {
       headers: { 'Content-Type': types[extname(file)] || 'application/octet-stream' },
     }), new Request(url), {});
@@ -92,9 +97,28 @@ try {
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height * 340 / virtualHeight);
   await frame.waitForFunction(() => window.__cb.state === 'play');
   await page.keyboard.press('ArrowUp');
-  await frame.waitForFunction(() => window.__cb.G.jumpCount > 0 || window.__cb.G.dist > 5);
+  await frame.waitForFunction(() => window.__cb.G.jumps > 0);
+  await frame.waitForFunction(() => window.__cb.G.onGround);
   await page.keyboard.press('ArrowDown');
+  await frame.waitForFunction(() => window.__cb.G.slide > 0);
   await frame.waitForFunction(() => window.__cb.G.score > 0);
+  await page.keyboard.press('KeyP');
+  await frame.waitForFunction(() => window.__cb.state === 'paused');
+  await page.keyboard.press('Space');
+  await frame.waitForFunction(() => window.__cb.state === 'countdown');
+  await frame.waitForFunction(() => window.__cb.state === 'play');
+  // Inject one obstacle to make the collision reproducible; the real animation loop processes the impact.
+  await frame.evaluate(() => {
+    const game = window.__cb.G;
+    game.lives = 1;
+    game.hitCD = 0;
+    game.obs.unshift({ k: 'tomato', x: 190, w: 54, h: 52, swing: 0 });
+  });
+  await frame.waitForFunction(() => window.__cb.state === 'over');
+  assert.ok(await frame.evaluate(() => Number(localStorage.getItem('cb_best')) > 0));
+  await frame.waitForFunction(() => window.__cb.G.caughtT > .9);
+  await page.keyboard.press('Space');
+  await frame.waitForFunction(() => window.__cb.state === 'play');
   await page.evaluate(() => window.postMessage({ type: 'auramenu-game', version: 1, event: 'close' }, location.origin));
   assert.equal(await page.locator(canvas).count(), 1);
   await page.locator('dialog .am-sheet-x').click();
@@ -127,14 +151,61 @@ try {
   await ready(phone);
   await phone.close();
 
+  for (const legacy of ['c', 'b', 'a', 'd']) {
+    await page.goto(origin + '/menu-v2.html');
+    await page.evaluate(async file => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:1000';
+      frame.src = '/' + file + '.html?embedded=1';
+      document.body.append(frame);
+      await new Promise(resolve => frame.onload = resolve);
+      frame.contentWindow.postMessage({ type: 'auramenu:render', menu: {
+        businessName: 'Legacy fixture', menuLanguage: 'fr',
+        categories: [{ name: 'Food', items: [{ name: 'Toast', price: 20 }] }],
+      } }, location.origin);
+    }, legacy);
+    const scope = page.frameLocator('iframe');
+    await play(scope, chefSelector);
+    await scope.frameLocator(canvas).locator('canvas').waitFor();
+    await scope.getByRole('button', { name: 'Retour au menu' }).click();
+    await play(scope, '[data-g=snake]');
+    await scope.locator('dialog canvas').waitFor();
+  }
   await page.addInitScript(() => { window.AURAMENU_CUSTOMER = {
     businessName: 'Games disabled', gameEnabled: false, categories: [{ name: 'Food', items: [{ name: 'Toast', price: 25 }] }],
   }; });
   await page.goto(origin + '/menu-v2.html?lang=en');
-  await page.getByText('Games disabled', { exact: true }).first().waitFor();
+  await page.getByText('Games disabled', { exact: true }).first().waitFor({ state: 'attached' });
   assert.equal(await page.locator(launcher).count(), 0);
   assert.deepEqual(errors, []);
-  console.log(`Chef Buddy and Snake initialized on ${designs.length} registered designs. Strict CSP, locale rotation, mobile touch, product navigation, invalid messages, recovery and disabled menu passed.`);
+
+  const offline = await browser.newContext();
+  const offlinePage = await offline.newPage();
+  serveOldWorker = true;
+  await offlinePage.goto(origin + '/menu-v2.html?lang=en');
+  await offlinePage.evaluate(async () => {
+    await navigator.serviceWorker.register('/menu-sw.js');
+    await navigator.serviceWorker.ready;
+  });
+  serveOldWorker = false;
+  await offlinePage.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration.update();
+  });
+  await offlinePage.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration()).installing);
+  await play(offlinePage, chefSelector);
+  await ready(offlinePage);
+  await offlinePage.locator('dialog .am-sheet-x').click();
+  await offlinePage.locator(dialog).waitFor({ state: 'detached' });
+  assert.equal(await offlinePage.evaluate(async () => {
+    const previous = await caches.match('/retained-menu', { cacheName: 'auramenu-offline-v2' });
+    return previous?.text();
+  }), 'previous menu');
+  await offline.setOffline(true);
+  await play(offlinePage, chefSelector);
+  await ready(offlinePage);
+  await offline.close();
+  console.log(`Chef Buddy and Snake initialized on ${designs.length} registered designs and 4 legacy renderers. Strict CSP, locale rotation, mobile touch, product navigation, invalid messages, recovery, muted menus and an offline service-worker upgrade passed.`);
 } finally {
   await browser.close();
   server.close();

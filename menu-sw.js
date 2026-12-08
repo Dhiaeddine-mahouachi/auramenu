@@ -16,7 +16,7 @@ self.addEventListener("activate", (event) => {
 
 const isMenuApi = (url) => url.pathname.startsWith("/api/auramenu/sites/");
 // Only what a public menu needs: the restaurant page itself (auramenu.space/<slug>), the design engine and its files.
-const MENU_FILES = /^\/(menu\.html|menu-v2\.html|menu\.css|menu\.js|template-frame\.css|config\.js|am2\/(?:mark|mascot-run)\.svg|menu-v2\/.+|fonts\/v2\/.+|media\/template-photos\/.+)$/;
+const MENU_FILES = /^\/(menu\.html|menu-v2\.html|menu\.css|menu\.js|preview-core\.js|preview\.js|preview\.css|[a-d1-4]\.html|template-frame\.css|config\.js|am2\/(?:mark|mascot-run)\.svg|menu-v2\/.+|fonts\/v2\/.+|media\/template-photos\/.+)$/;
 const isSlugPage = (url) => !/^\/(?:signin|studio|login|account)\/?$/i.test(url.pathname) && /^\/[a-z0-9-]{2,80}\/?$/i.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname);
 const isMenuFile = (url, request) => isMenuApi(url) || MENU_FILES.test(url.pathname) || (request.mode === "navigate" && (url.pathname === "/" || isSlugPage(url)));
 // Cache key without the cache-busting "_" parameter menu.js adds to API calls.
