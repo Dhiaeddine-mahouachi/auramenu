@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { copyFile, lstat, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
+import { writeGameManifest } from '../tools/game-assets.mjs';
 import { dirname, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -20,6 +21,7 @@ try {
     await mkdir(dirname(to), { recursive: true });
     await copyFile(source, to);
   }
+  await writeGameManifest(output);
   await rm(target, { recursive: true, force: true });
   await rename(output, target);
   console.log(`Prepared ${files.length} tracked staging assets.`);

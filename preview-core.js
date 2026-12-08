@@ -15,6 +15,7 @@
   const demo = demos[file];
   if (!demo) return;
 
+  const gameManagerUrl = new URL("menu-v2/games/game-manager.mjs?v=1", document.currentScript.src);
   const embedded = new URLSearchParams(location.search).get("embedded") === "1";
   if (embedded) startEmbeddedTemplate();
   else startDemoControls();
@@ -101,6 +102,12 @@
       empty: "No products in this category yet.",
       premium: "Digital restaurant menu",
     },
+    fr: {
+      menu: "Menu", order: "Commander sur WhatsApp", select: "Choisir", selected: "Sélectionné",
+      search: "Chercher dans le menu…", tap: "Touchez un produit", home: "Accueil",
+      view: "Voir le menu", back: "Retour en haut", empty: "Cette catégorie est vide.",
+      premium: "Menu numérique du restaurant",
+    },
     ar: {
       menu: "القائمة",
       order: "اطلب عبر واتساب",
@@ -132,7 +139,7 @@
   }
 
   function normalizeMenu(value, draft) {
-    const language = ["tr", "en", "ar"].includes(value.menuLanguage)
+    const language = ["tr", "en", "ar", "fr"].includes(value.menuLanguage)
       ? value.menuLanguage
       : "tr";
     const categories = Array.isArray(value.categories)
@@ -217,6 +224,29 @@
     else if (demo.template === "orbit") renderOrbit(menu);
     else if (demo.template === "maison") renderMaison(menu);
     else renderTaste3d(menu);
+    if (menu.gameEnabled !== false && menu.toggles?.play !== false && menu.design?.play !== false) {
+      const games = document.createElement("button");
+      const title = { tr: "Oyunlar", en: "Games", ar: "الألعاب", fr: "Jeux" }[menu.menuLanguage];
+      games.type = "button";
+      games.className = "aura-legacy-games";
+      games.dataset.act = "game";
+      games.textContent = title;
+      let loading;
+      games.onclick = async () => {
+        if (loading) return;
+        loading = true;
+        try {
+          const manager = await import(gameManagerUrl.href);
+          if (games.isConnected) manager.openLegacy(games, menu);
+        } catch {
+          games.textContent = { tr: "Tekrar dene", en: "Retry games", ar: "أعد محاولة الألعاب", fr: "Réessayer les jeux" }[menu.menuLanguage];
+          console.warn("[AuraMenu games] manager-unavailable");
+        } finally {
+          loading = false;
+        }
+      };
+      document.body.append(games);
+    }
     if (menu.draft) {
       document.querySelectorAll('a[href="#"]').forEach((link) =>
         link.addEventListener("click", (event) => event.preventDefault()),

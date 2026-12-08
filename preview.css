@@ -99,3 +99,17 @@ a.cart,
   .aura-preview-bar__label { display: none; }
   .aura-preview-bar a { min-height: 36px; padding: 0 10px; }
 }
+
+.aura-legacy-games {
+  position: fixed;
+  z-index: 10;
+  inset-inline-end: 12px;
+  inset-block-end: calc(82px + env(safe-area-inset-bottom));
+  padding: 10px 16px;
+  border: 1px solid #F5BD43;
+  border-radius: 999px;
+  background: #24191E;
+  color: #F8EFE2;
+  font: 700 14px system-ui;
+  cursor: pointer;
+}
